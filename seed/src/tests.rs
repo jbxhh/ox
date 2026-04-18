@@ -214,7 +214,7 @@ fn test_original_seed() {
       let view: [u8; 32] = hex::decode(vector.view).unwrap().try_into().unwrap();
       // Monero then derives the view key as H(spend)
       assert_eq!(
-        Scalar::from_bytes_mod_order(keccak256(spend)),
+        Scalar::from_bytes_mod_order(keccak256([spend])),
         Scalar::from_canonical_bytes(view).unwrap()
       );
 
