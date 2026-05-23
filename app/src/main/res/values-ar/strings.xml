@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="toast_bad_password">كلمة سر غير صحيحة!</string>
     <string name="toast_new_account_created">أُنشئ حساب جديد</string>
     <string name="toast_account_selected">غُيّر الحساب إلى %1$d</string>
@@ -54,4 +54,13 @@
     <string name="allow_copying_secrets_to_clipboard">اسمح بنسخ الأسرار إلى الحافظة</string>
     <string name="show_transfer_notifications">أظهر إشعارات التحويل</string>
     <string name="tor_switch_label">وسيط SOCKS</string>
+    <string name="toast_freezing_enotes">تجميد السندات الإلكترونية</string>
+    <string name="toast_thawing_enotes">إلغاء تجميد السندات الإلكترونية</string>
+    <string name="service_notification_header">خدمة المحفظة Monfluo شغّالة</string>
+    <string name="service_notification_description_fetching_blockchain_height">جاري جلب إرتفاع سلسلة الكتل</string>
+    <string name="service_notification_description_changing_node">جاري تغيير العُقدة</string>
+    <string name="transfer_notification_header">تم إستلام <xliff:g>%1$s</xliff:g> <xliff:g>%2$s</xliff:g></string>
+    <string name="transfer_notification_description_transaction_id">الرقم التعريفي للمعاملة: <xliff:g>%1$s</xliff:g></string>
+    <string name="toast_error_sending_tx">حدث خطأ عند إرسال المعاملة</string>
+    <string name="invalid_mnemonic_code">الـmnemonic غير صحيحة</string>
 </resources>
