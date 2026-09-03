@@ -52,5 +52,6 @@ pub mod prelude {
     PublishTransactionError, PublishTransaction, ProvidesBlockchain, ProvidesOutputs,
     ScannableBlock, ExpandToScannableBlock, ProvidesScannableBlocks, EvaluateUnlocked,
     ProvidesDecoys, FeePriority, FeeRate, FeeError, ProvidesFeeRates, NodeInfo, ProvidesNodeInfo,
+    RequestedInfo, MempoolTransaction, UnvalidatedScannableBlocksWithMempool, BlocksRequest,
   };
 }
