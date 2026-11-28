@@ -190,7 +190,16 @@ fn transaction_views_of<P: PotentiallyPruned>(state: &WalletState, wallet: &Wall
                 .map(|wallet_output| TransactionViewInput {
                     address: wallet.address(wallet_output.inner.subaddress()).to_string(),
                     amount: wallet_output.inner.commitment().amount,
+                    address_index: wallet_output.inner.subaddress().into(),
                 })
+                .collect();
+
+            let spent_address_indices = wallet_outputs
+                .get(&raw_transaction.hash)
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+                .iter()
+                .map(|wallet_output| wallet_output.inner.subaddress().into())
                 .collect();
 
             let spends = raw_transaction
@@ -244,6 +253,7 @@ fn transaction_views_of<P: PotentiallyPruned>(state: &WalletState, wallet: &Wall
                     }),
                 inputs,
                 spends,
+                spent_address_indices,
                 outgoing_view_key: raw_transaction
                     .outgoing_transfer
                     .as_ref()
