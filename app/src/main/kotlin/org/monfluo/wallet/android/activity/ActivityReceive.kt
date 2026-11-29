@@ -77,18 +77,18 @@ class ActivityReceive : ActivityMonero() {
         freshAddressImageView.setOnClickListener {
             walletService?.let { walletService ->
                 walletService.getWalletOrLog()?.let { walletWithData ->
-                    walletService.generateNewAddress(walletWithData.wallet.currentAccountIndex, "")
+                    walletService.generateNewAddress(walletWithData.wallet.currentAccountIndex)
                 }
             }
         }
         createPaymentQrCodeImageView.setOnClickListener {
-            viewModel.addressIndex.value?.let { addressIndex ->
-                startActivity(
-                    Intent(this, ActivityPaymentRequest::class.java).apply {
-                        putExtra(Constants.EXTRA_ADDRESS_VALUE, viewModel.addresses.value!![addressIndex]!!.value)
-                    },
-                )
-            }
+            val addressIndex = viewModel.addressIndex.value ?: return@setOnClickListener
+            val address = viewModel.addresses.value?.getOrNull(addressIndex) ?: return@setOnClickListener
+            startActivity(
+                Intent(this, ActivityPaymentRequest::class.java).apply {
+                    putExtra(Constants.EXTRA_ADDRESS_VALUE, address.value)
+                },
+            )
         }
     }
 
@@ -104,7 +104,7 @@ class ActivityReceive : ActivityMonero() {
         val adapterAddressListener =
             object : AdapterAddressListener {
                 override fun onAddressSelected(address: AddressView) {
-                    viewModel.selectAddress(address)
+                    viewModel.selectAddress(address.addressIndex)
                 }
 
                 override fun onAddressEditLabel(address: AddressView) {
@@ -117,14 +117,13 @@ class ActivityReceive : ActivityMonero() {
             }
 
         val streetMode = PreferenceUtils.isStreetMode(this)
-        val adapter = AdapterAddress(emptyList(), -1, streetMode, adapterAddressListener)
+        val adapter = AdapterAddress(emptyList(), null, streetMode, adapterAddressListener)
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
         viewModel.addressIndex.observe(this) { addressIndex ->
             adapter.submitSelectedAddressIndex(addressIndex)
         }
         viewModel.addresses.observe(this) { addresses: List<AddressView>? ->
-            // We want newer addresses to be shown first
             adapter.submitAddresses((addresses ?: emptyList()).reversed())
         }
     }
@@ -139,8 +138,7 @@ class ActivityReceive : ActivityMonero() {
 
     override fun onWalletServiceConnected(walletService: WalletService) {
         walletService.getWalletOrLog()?.let { walletWithData ->
-            showUi()
-            viewModel.refreshAddresses(walletWithData.walletView)
+            viewModel.refreshAddresses(walletWithData.walletView, walletWithData.wallet.currentAccountIndex)
         }
     }
 
@@ -148,46 +146,19 @@ class ActivityReceive : ActivityMonero() {
         walletWithData: WalletWithData,
     ) {
         runOnUiThread {
-            showUi()
-            viewModel.refreshAddresses(walletWithData.walletView)
+            viewModel.refreshAddresses(walletWithData.walletView, walletWithData.wallet.currentAccountIndex)
         }
     }
 
-    override fun onAddressGenerated() {
-        runOnUiThread {
-            walletService?.getWalletOrLog()?.let { walletWithData ->
-                showUi()
-                viewModel.refreshAddresses(walletWithData.walletView, true)
-            }
-        }
-    }
-
-    override fun onAddressLabelChanged(
+    override fun onAddressGenerated(
         accountIndex: Int,
         addressIndex: Int,
-        label: String,
     ) {
         runOnUiThread {
-            walletService?.getWalletOrLog()?.let { walletWithData ->
-                showUi()
-                viewModel.refreshAddresses(walletWithData.walletView, false)
+            if (walletService?.getWalletOrLog()?.wallet?.currentAccountIndex == accountIndex) {
+                viewModel.selectAddress(addressIndex)
             }
         }
-    }
-
-    override fun onAccountSet(index: Int) {
-        runOnUiThread {
-            walletService?.getWalletOrLog()?.let { walletWithData ->
-                showUi()
-                viewModel.refreshAddresses(walletWithData.walletView)
-            }
-        }
-    }
-
-    private fun showUi() {
-        recyclerView.visibility = View.VISIBLE
-        freshAddressImageView.visibility = View.VISIBLE
-        createPaymentQrCodeImageView.visibility = View.VISIBLE
     }
 
     private fun editAddressLabel(address: AddressView) {
@@ -201,26 +172,31 @@ class ActivityReceive : ActivityMonero() {
 }
 
 class ReceiveViewModel : ViewModel() {
+    private var accountIndex: Int? = null
+
     val multiAccountMode: MutableLiveData<Boolean> = MutableLiveData(false)
-    val addressIndex: MutableLiveData<Int> = MutableLiveData(-1)
+    val addressIndex: MutableLiveData<Int?> = MutableLiveData(null)
     val addresses: MutableLiveData<List<AddressView>> = MutableLiveData(null)
 
     fun refreshAddresses(
         walletView: WalletView,
-        selectLatest: Boolean = false,
+        accountIndex: Int,
     ) {
-        val addresses = walletView.accounts.firstOrNull()?.addresses ?: emptyList()
+        val addresses = walletView.accounts.getOrNull(accountIndex)?.addresses ?: emptyList()
         this.addresses.value = addresses
 
-        val addressIndex = this.addressIndex.value!!
-        if (addressIndex == -1 || selectLatest) {
-            selectAddress(addresses.lastOrNull())
-        } else {
-            selectAddress(addresses.getOrNull(addressIndex))
-        }
+        val accountChanged = this.accountIndex != accountIndex
+        this.accountIndex = accountIndex
+        val selectedAddress =
+            if (accountChanged) {
+                addresses.lastOrNull()
+            } else {
+                addressIndex.value?.let { addresses.getOrNull(it) } ?: addresses.lastOrNull()
+            }
+        selectAddress(selectedAddress?.addressIndex)
     }
 
-    fun selectAddress(subaddress: AddressView?) {
-        addressIndex.value = subaddress?.addressIndex ?: -1
+    fun selectAddress(addressIndex: Int?) {
+        this.addressIndex.value = addressIndex
     }
 }

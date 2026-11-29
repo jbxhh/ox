@@ -42,6 +42,20 @@
             android:textStyle="bold"
             android:textColor="?attr/colorOnPrimary" />
 
+        <ImageButton
+            android:id="@+id/add_account_imageview"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:layout_constraintEnd_toStartOf="@id/network_status_fragment"
+            app:layout_constraintTop_toTopOf="@id/network_status_fragment"
+            app:layout_constraintBottom_toBottomOf="@id/network_status_fragment"
+            android:layout_marginHorizontal="@dimen/padding_small"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/create_account"
+            android:minWidth="32dp"
+            android:minHeight="32dp"
+            android:src="@drawable/ic_refresh" />
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/network_status_fragment"
             android:name="org.monfluo.wallet.android.fragment.FragmentNetworkStatus"
@@ -61,16 +75,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/header_layout_view"
-        app:layout_constraintBottom_toTopOf="@id/add_account_button"
-        tools:listitem="@layout/recycler_view_item_account" />
-
-    <Button
-        android:id="@+id/add_account_button"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintVertical_bias="1"
-        android:background="@drawable/button_background"
-        android:text="@string/activity_account_list_create_button" />
+        tools:listitem="@layout/recycler_view_item_account" />
 </androidx.constraintlayout.widget.ConstraintLayout>

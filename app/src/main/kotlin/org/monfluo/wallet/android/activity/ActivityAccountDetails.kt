@@ -12,7 +12,6 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
 import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
 import timber.log.Timber
@@ -59,10 +58,7 @@ class ActivityAccountDetails : ActivityMonero() {
             finish()
         }
         saveAccountButton.setOnClickListener {
-            walletService?.let { walletService ->
-                walletService.setAccountLabel(viewModel.accountIndex!!, accountNameEditText.text.toString())
-                finish()
-            }
+            finish()
         }
     }
 
@@ -74,29 +70,6 @@ class ActivityAccountDetails : ActivityMonero() {
             } else {
                 Timber.e("Account index is null in the view model and it was not present in extras")
                 finish()
-            }
-        }
-    }
-
-    override fun onWalletServiceConnected(walletService: WalletService) {
-        updateAccountName()
-    }
-
-    override fun onAccountLabelChanged(
-        index: Int,
-        label: String,
-    ) {
-        if (index == viewModel.accountIndex) {
-            runOnUiThread {
-                updateAccountName(label)
-            }
-        }
-    }
-
-    private fun updateAccountName(label: String? = null) {
-        if (accountNameEditText.text.isBlank()) {
-            label?.let { newLabel ->
-                accountNameEditText.setText(newLabel)
             }
         }
     }

@@ -12,7 +12,6 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
 import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
 import timber.log.Timber
@@ -78,34 +77,7 @@ class ActivityAddressDetails : ActivityMonero() {
             finish()
         }
         saveAddressButton.setOnClickListener {
-            walletService?.let { walletService ->
-                walletService.setAddressLabel(viewModel.accountIndex!!, viewModel.addressIndex!!, addressNameEditText.text.toString())
-                finish()
-            }
-        }
-    }
-
-    override fun onWalletServiceConnected(walletService: WalletService) {
-        updateAddressName()
-    }
-
-    override fun onAddressLabelChanged(
-        accountIndex: Int,
-        addressIndex: Int,
-        label: String,
-    ) {
-        if (accountIndex == viewModel.accountIndex && addressIndex == viewModel.addressIndex) {
-            runOnUiThread {
-                updateAddressName(label)
-            }
-        }
-    }
-
-    private fun updateAddressName(label: String? = null) {
-        if (addressNameEditText.text.isBlank()) {
-            label?.let { newLabel ->
-                addressNameEditText.setText(newLabel)
-            }
+            finish()
         }
     }
 }

@@ -30,7 +30,7 @@ import org.monfluo.wallet.lib.data.AddressView
 
 class AdapterAddress(
     private var addresses: List<AddressView>,
-    private var selectedAddressIndex: Int,
+    private var selectedAddressIndex: Int?,
     private val streetMode: Boolean,
     private val listener: AdapterAddressListener,
 ) : RecyclerView.Adapter<AdapterAddress.ViewHolder>() {
@@ -41,7 +41,7 @@ class AdapterAddress(
         }
     }
 
-    fun submitSelectedAddressIndex(selectedAddressIndex: Int) {
+    fun submitSelectedAddressIndex(selectedAddressIndex: Int?) {
         if (this.selectedAddressIndex != selectedAddressIndex) {
             this.selectedAddressIndex = selectedAddressIndex
             notifyDataSetChanged()
@@ -64,7 +64,7 @@ class AdapterAddress(
         position: Int,
     ) {
         val address = addresses[position]
-        viewHolder.bind(address, streetMode, position == selectedAddressIndex)
+        viewHolder.bind(address, streetMode, address.addressIndex == selectedAddressIndex)
     }
 
     override fun getItemCount(): Int = addresses.size

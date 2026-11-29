@@ -8,25 +8,25 @@ import android.widget.RadioButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.model.Account
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
+import org.monfluo.wallet.lib.data.AccountView
 
 class AdapterAccount(
-    private var accounts: List<Account>,
-    private var selectedAccount: Account?,
+    private var accounts: List<AccountView>,
+    private var selectedAccountIndex: Int,
     private val listener: Listener,
 ) : RecyclerView.Adapter<AdapterAccount.ViewHolder>() {
-    fun setAccounts(accounts: List<Account>) {
+    fun setAccounts(accounts: List<AccountView>) {
         if (this.accounts != accounts) {
             this.accounts = accounts
             notifyDataSetChanged()
         }
     }
 
-    fun setSelectedAccount(selectedAccount: Account?) {
-        if (this.selectedAccount != selectedAccount) {
-            this.selectedAccount = selectedAccount
+    fun setSelectedAccountIndex(selectedAccountIndex: Int) {
+        if (this.selectedAccountIndex != selectedAccountIndex) {
+            this.selectedAccountIndex = selectedAccountIndex
             notifyDataSetChanged()
         }
     }
@@ -45,18 +45,19 @@ class AdapterAccount(
         holder: ViewHolder,
         position: Int,
     ) {
-        holder.bind(accounts[position], accounts[position] == selectedAccount)
+        val account = accounts[position]
+        holder.bind(account, account.accountIndex == selectedAccountIndex)
     }
 
     interface Listener {
         fun onAccountSelected(
             self: AdapterAccount,
-            account: Account,
+            account: AccountView,
         )
 
         fun onAccountEditClicked(
             self: AdapterAccount,
-            account: Account,
+            account: AccountView,
         )
     }
 
@@ -72,11 +73,11 @@ class AdapterAccount(
         private val editAccountImageView: ImageView = itemView.findViewById(R.id.edit_account_imagebutton)
 
         fun bind(
-            account: Account,
+            account: AccountView,
             isSelected: Boolean,
         ) {
             accountRadioButton.setChecked(isSelected)
-            accountLabelTextView.text = itemView.resources.getString(R.string.account_label, account.index, account.label)
+            accountLabelTextView.text = itemView.resources.getString(R.string.account_label, account.accountIndex, "account.label")
             accountBalanceTextView.text = TextHelper.formatUnlockedBalance(itemView.context, account.balance.unlocked, MoneroUnit.MONERO, false, 0)
 
             val onAccountSelected = { _: View -> listener.onAccountSelected(this@AdapterAccount, account) }

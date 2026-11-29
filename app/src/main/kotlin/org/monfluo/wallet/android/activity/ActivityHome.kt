@@ -179,13 +179,10 @@ class ActivityHome : ActivityMonero() {
                 walletNameTextView.visibility = View.VISIBLE
 
                 if (multiAccountMode) {
+                    val accountName = getString(R.string.account_label, walletCard.accountIndex, "account.label")
+                    accountNameTextView.text = accountName
+                    accountNameTextView.contentDescription = getString(R.string.activity_home_account_name_content_description, accountName)
                     accountNameTextView.visibility = View.VISIBLE
-
-//                    walletService?.getWalletOrLog()?.let { wallet ->
-//                        val accountName = wallet.getAccountLabel(wallet.getAccountIndex())
-//                        accountNameTextView.text = accountName
-//                        accountNameTextView.contentDescription = getString(R.string.activity_home_account_name_content_description, accountName)
-//                    }
                 } else {
                     accountNameTextView.visibility = View.INVISIBLE
                 }
@@ -299,8 +296,14 @@ class ActivityHome : ActivityMonero() {
         val name = wallet.getName()
         val isSynchronized = data.syncCompleted
         val walletView = walletWithData.walletView
-        viewModel.cardData.postValue(WalletCardData(name, isSynchronized, walletView.balance))
-        viewModel.transactions.postValue(walletView.transactions)
+        val accountIndex = wallet.currentAccountIndex
+        viewModel.cardData.postValue(WalletCardData(name, isSynchronized, accountIndex, walletView.accounts[accountIndex].balance))
+        viewModel.transactions.postValue(
+            walletView.transactions.filter { transaction ->
+                transaction.inputs.any { it.addressIndex.accountIndex == accountIndex } ||
+                    transaction.spentAddressIndices.any { it.accountIndex == accountIndex }
+            },
+        )
     }
 }
 
@@ -339,5 +342,6 @@ internal data class WalletCardState(
 internal data class WalletCardData(
     val name: String,
     val isSynchronized: Boolean,
+    val accountIndex: Int,
     val balance: Balance,
 )

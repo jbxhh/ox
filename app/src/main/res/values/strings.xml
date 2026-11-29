@@ -168,6 +168,7 @@ Monfluo is Free/Libre and Open Source Software licensed under GPLv3.
     <string name="display_advanced_wallet_creation_options">Display advanced wallet creation options</string>
     <string name="generate_fresh_wallet_address">Generate fresh wallet address</string>
     <string name="create_payment_qr_code">Create payment QR code</string>
+    <string name="create_account">Create account</string>
     <string name="copy_selected_wallet_address">Copy selected wallet address</string>
     <string name="copy_seed">Copy wallet\'s seed</string>
     <string name="copy_polyseed_offset_passphrase">Copy wallet\'s polyseed offset passphrase</string>
@@ -265,7 +266,6 @@ Monfluo is Free/Libre and Open Source Software licensed under GPLv3.
     <string name="monero_network_testnet" translatable="false">Testnet</string>
     <string name="network_header">Network</string>
     <string name="accounts_header">Accounts</string>
-    <string name="add_account_header">Add account</string>
     <string name="account_details_header">Account details</string>
     <string name="address_details_header">Address details</string>
     <string name="transaction_header">Transaction</string>
@@ -369,13 +369,9 @@ Monfluo is Free/Libre and Open Source Software licensed under GPLv3.
     <string name="activity_wallet_change_password_new_password_does_not_match_toast">Password confirmation does not match</string>
     <string name="activity_wallet_change_password_changing_password_toast">Saving password…</string>
     <string name="activity_wallet_change_password_password_changed_toast">Password changed</string>
-    <string name="activity_account_add_name_label">Name</string>
-    <string name="activity_account_add_name_hint">My Account</string>
-    <string name="activity_account_add_create_button">Add</string>
     <string name="activity_account_details_name_label">Name</string>
     <string name="activity_account_details_name_hint">My Account</string>
     <string name="activity_account_details_save_button">Save</string>
-    <string name="activity_account_list_create_button">Add account</string>
     <string name="activity_address_details_name_label">Name</string>
     <string name="activity_address_details_name_hint">My Address</string>
     <string name="activity_address_details_save_button">Save</string>

@@ -8,6 +8,7 @@ data class TransactionView(
     val blockInfo: TransactionBlockInfo?,
     val inputs: List<TransactionViewInput>,
     val spends: List<TransactionViewSpend>,
+    val spentAddressIndices: List<AddressIndexView>,
     val outgoingViewKey: MoneroBytes?,
 ) {
     val direction: TransactionDirection = if (spends.isNotEmpty()) TransactionDirection.SPEND else TransactionDirection.INPUT

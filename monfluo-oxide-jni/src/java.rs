@@ -162,13 +162,15 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_Payment__FIELD__amount: &str = "amount";
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo: &str = "org.monfluo.wallet.lib.data.TransactionBlockInfo";
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
+    pub const CLASS__org_monfluo_wallet_lib_data_AddressIndexView: &str = "org.monfluo.wallet.lib.data.AddressIndexView";
+    pub const CLASS__org_monfluo_wallet_lib_data_AddressIndexView__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT);
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewInput: &str = "org.monfluo.wallet.lib.data.TransactionViewInput";
-    pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewInput__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), JAVA_LONG);
+    pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewInput__METHOD__init3__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), JAVA_LONG, java_class!(CLASS__org_monfluo_wallet_lib_data_AddressIndexView));
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewSpend: &str = "org.monfluo.wallet.lib.data.TransactionViewSpend";
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewSpend__METHOD__init3__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), JAVA_LONG, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionViewSpendType));
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewSpendType: &str = "org.monfluo.wallet.lib.data.TransactionViewSpendType";
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionView: &str = "org.monfluo.wallet.lib.data.TransactionView";
-    pub const CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init8__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes), JAVA_LONG, JAVA_LONG, JAVA_INT, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
+    pub const CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init9__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes), JAVA_LONG, JAVA_LONG, JAVA_INT, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
 
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo: &str = "org.monfluo.wallet.lib.data.NodeInfo";
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT);
@@ -200,7 +202,7 @@ use monfluo_oxide::{
             address::AddressView,
             balance::BalanceView,
             transaction::{
-                TransactionBlockInfoView, TransactionView, TransactionViewInput,
+                AddressIndexView, TransactionBlockInfoView, TransactionView, TransactionViewInput,
                 TransactionViewSpend, TransactionViewSpendType,
             },
         },
@@ -715,6 +717,7 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_data_MoneroBytes: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_Payment: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_TransactionBlockInfo: Global<JClass<'static>>,
+    pub class__org_monfluo_wallet_lib_data_AddressIndexView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_TransactionViewInput: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_TransactionViewSpend: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_TransactionViewSpendType: Global<JClass<'static>>,
@@ -795,6 +798,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_data_MoneroBytes = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_MoneroBytes);
     let class__org_monfluo_wallet_lib_data_Payment = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_Payment);
     let class__org_monfluo_wallet_lib_data_TransactionBlockInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo);
+    let class__org_monfluo_wallet_lib_data_AddressIndexView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_AddressIndexView);
     let class__org_monfluo_wallet_lib_data_TransactionViewInput = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_TransactionViewInput);
     let class__org_monfluo_wallet_lib_data_TransactionViewSpend = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_TransactionViewSpend);
     let class__org_monfluo_wallet_lib_data_TransactionViewSpendType = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_TransactionViewSpendType);
@@ -869,6 +873,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_data_MoneroBytes,
             class__org_monfluo_wallet_lib_data_Payment,
             class__org_monfluo_wallet_lib_data_TransactionBlockInfo,
+            class__org_monfluo_wallet_lib_data_AddressIndexView,
             class__org_monfluo_wallet_lib_data_TransactionViewInput,
             class__org_monfluo_wallet_lib_data_TransactionViewSpend,
             class__org_monfluo_wallet_lib_data_TransactionViewSpendType,
@@ -1813,20 +1818,50 @@ pub fn new_transaction_block_info<'env>(
     )
 }
 
+pub fn new_address_index_view<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    address_index_view: &AddressIndexView,
+) -> JObject<'env> {
+    let AddressIndexView {
+        account_index,
+        address_index,
+    } = address_index_view;
+    create_new_object!(
+        env,
+        cache,
+        class__org_monfluo_wallet_lib_data_AddressIndexView,
+        CLASS__org_monfluo_wallet_lib_data_AddressIndexView__METHOD__init2__SIGNATURE,
+        &[
+            JValue::Int(*account_index as jint),
+            JValue::Int(*address_index as jint)
+        ]
+    )
+}
+
 pub fn new_transaction_view_input<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
     transaction_view_input: &TransactionViewInput,
 ) -> JObject<'env> {
-    let TransactionViewInput { address, amount } = transaction_view_input;
+    let TransactionViewInput {
+        address,
+        amount,
+        address_index,
+    } = transaction_view_input;
     let java_address = create_new_string!(env, address);
     let java_amount = *amount as jlong;
+    let java_address_index = new_address_index_view(env, cache, address_index);
     create_new_object!(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_TransactionViewInput,
-        CLASS__org_monfluo_wallet_lib_data_TransactionViewInput__METHOD__init2__SIGNATURE,
-        &[JValue::Object(&java_address), JValue::Long(java_amount)]
+        CLASS__org_monfluo_wallet_lib_data_TransactionViewInput__METHOD__init3__SIGNATURE,
+        &[
+            JValue::Object(&java_address),
+            JValue::Long(java_amount),
+            JValue::Object(&java_address_index)
+        ]
     )
 }
 
@@ -1871,6 +1906,7 @@ pub fn new_transaction_view<'env>(
         confirmations,
         block_info,
         spends,
+        spent_address_indices,
         outgoing_view_key,
     } = transaction_view;
     let java_transaction_hash = new_monero_bytes(env, cache, transaction_hash);
@@ -1891,6 +1927,16 @@ pub fn new_transaction_view<'env>(
         let java_spend = new_transaction_view_spend(env, cache, spend);
         list_add(env, cache, &java_spends, &java_spend);
     }
+    let java_spent_address_indices = new_arraylist(env, cache);
+    for spent_address_index in spent_address_indices {
+        let java_spent_address_index = new_address_index_view(env, cache, spent_address_index);
+        list_add(
+            env,
+            cache,
+            &java_spent_address_indices,
+            &java_spent_address_index,
+        );
+    }
     let java_outgoing_view_key = outgoing_view_key.map_or(JObject::null(), |outgoing_view_key| {
         new_monero_bytes(env, cache, &outgoing_view_key)
     });
@@ -1898,7 +1944,7 @@ pub fn new_transaction_view<'env>(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_TransactionView,
-        CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init8__SIGNATURE,
+        CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init9__SIGNATURE,
         &[
             JValue::Object(&java_transaction_hash),
             JValue::Long(java_timestamp),
@@ -1907,6 +1953,7 @@ pub fn new_transaction_view<'env>(
             JValue::Object(&java_block_info),
             JValue::Object(&java_inputs),
             JValue::Object(&java_spends),
+            JValue::Object(&java_spent_address_indices),
             JValue::Object(&java_outgoing_view_key),
         ]
     )

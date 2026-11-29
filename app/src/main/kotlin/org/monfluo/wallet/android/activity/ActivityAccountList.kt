@@ -3,7 +3,7 @@ package org.monfluo.wallet.android.activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
@@ -14,39 +14,41 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterAccount
-import org.monfluo.wallet.android.model.Account
+import org.monfluo.wallet.android.service.wallet.WalletService
+import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
+import org.monfluo.wallet.lib.data.AccountView
 import kotlin.math.max
 
 class ActivityAccountList : ActivityMonero() {
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
-    private lateinit var addAccountButton: Button
+    private lateinit var addAccountImageButton: ImageButton
 
     private lateinit var adapterRecyclerView: RecyclerView
 
     private val adapterAccount: AdapterAccount =
         AdapterAccount(
             listOf(),
-            null,
+            0,
             object : AdapterAccount.Listener {
                 override fun onAccountSelected(
                     self: AdapterAccount,
-                    account: Account,
+                    account: AccountView,
                 ) {
-                    self.setSelectedAccount(account)
-                    walletService?.setAccount(account.index)
+                    self.setSelectedAccountIndex(account.accountIndex)
+                    walletService?.setAccount(account.accountIndex)
                 }
 
                 override fun onAccountEditClicked(
                     self: AdapterAccount,
-                    account: Account,
+                    account: AccountView,
                 ) {
                     startActivity(
                         Intent(this@ActivityAccountList, ActivityAccountDetails::class.java).apply {
-                            putExtra(Constants.EXTRA_ACCOUNT_INDEX, account.index)
+                            putExtra(Constants.EXTRA_ACCOUNT_INDEX, account.accountIndex)
                         },
                     )
                 }
@@ -59,7 +61,7 @@ class ActivityAccountList : ActivityMonero() {
 
         layoutView = findViewById(R.id.accounts_activity_view)
         backImageView = findViewById(R.id.back_imageview)
-        addAccountButton = findViewById(R.id.add_account_button)
+        addAccountImageButton = findViewById(R.id.add_account_imageview)
         adapterRecyclerView = findViewById(R.id.accounts_recyclerview)
 
         adapterRecyclerView.layoutManager = LinearLayoutManager(this)
@@ -84,16 +86,39 @@ class ActivityAccountList : ActivityMonero() {
 
     private fun bindListeners() {
         backImageView.setOnClickListener { finish() }
-        addAccountButton.setOnClickListener {
-            startActivity(Intent(this, ActivityAccountAdd::class.java))
+        addAccountImageButton.setOnClickListener {
+            walletService?.createAccount()
         }
     }
 
+    override fun onWalletServiceConnected(walletService: WalletService) {
+        walletService.getWalletOrLog()?.let { walletWithData ->
+            updateAccounts(walletWithData)
+        }
+    }
+
+    override fun onWalletUpdated(
+        walletWithData: WalletWithData,
+    ) {
+        runOnUiThread {
+            updateAccounts(walletWithData)
+        }
+    }
+
+    private fun updateAccounts(walletWithData: WalletWithData) {
+        adapterAccount.setAccounts(walletWithData.walletView.accounts.reversed())
+        adapterAccount.setSelectedAccountIndex(walletWithData.wallet.currentAccountIndex)
+    }
+
     override fun onAccountCreated() {
-        Toast.makeText(this, getText(R.string.toast_new_account_created), Toast.LENGTH_SHORT).show()
+        runOnUiThread {
+            Toast.makeText(this, getText(R.string.toast_new_account_created), Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onAccountSet(index: Int) {
-        Toast.makeText(this, getString(R.string.toast_account_selected, index), Toast.LENGTH_SHORT).show()
+        runOnUiThread {
+            Toast.makeText(this, getString(R.string.toast_account_selected, index), Toast.LENGTH_SHORT).show()
+        }
     }
 }

@@ -44,8 +44,6 @@ object Constants {
     const val EXTRA_ACCOUNT_INDEX = "account_index"
     const val EXTRA_ADDRESS_INDEX = "address_index"
     const val EXTRA_ADDRESS_VALUE = "address_value"
-    const val EXTRA_ADDRESS_LABEL = "address_label"
-    const val EXTRA_ACCOUNT_LABEL = "account_label"
     const val EXTRA_TRANSACTION_DESTINATION = "transaction_destination"
     const val EXTRA_TRANSACTION_DESTINATIONS = "transaction_destinations"
     const val EXTRA_TRANSACTION_PRIORITY = "transaction_priority"

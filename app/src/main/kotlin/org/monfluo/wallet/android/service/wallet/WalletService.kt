@@ -147,12 +147,6 @@ class WalletService :
                     val newPassword = data.getString(Constants.EXTRA_NEW_PASSWORD)!!
                     handleSetPassword(newPassword)
                 }
-                WalletServiceCommand.SET_ADDRESS_LABEL -> {
-                    val accountIndex = data.getInt(Constants.EXTRA_ACCOUNT_INDEX)
-                    val addressIndex = data.getInt(Constants.EXTRA_ADDRESS_INDEX)
-                    val addressLabel = data.getString(Constants.EXTRA_ADDRESS_LABEL)!!
-                    handleSetAddressLabel(accountIndex, addressIndex, addressLabel)
-                }
                 WalletServiceCommand.GENERATE_NEW_ADDRESS -> {
                     val accountIndex = data.getInt(Constants.EXTRA_ACCOUNT_INDEX)
                     handleGenerateNewAddress(accountIndex)
@@ -207,11 +201,6 @@ class WalletService :
                 WalletServiceCommand.THAW_ENOTES -> {
                     val enotes = data.getLongArray(Constants.EXTRA_ENOTES)!!
                     handleThawEnotes(enotes)
-                }
-                WalletServiceCommand.SET_ACCOUNT_LABEL -> {
-                    val index = data.getInt(Constants.EXTRA_ACCOUNT_INDEX)
-                    val label = data.getString(Constants.EXTRA_ACCOUNT_LABEL)!!
-                    handleSetAccountLabel(index, label)
                 }
                 WalletServiceCommand.CREATE_ACCOUNT -> {
                     handleCreateAccount()
@@ -300,11 +289,12 @@ class WalletService :
 
         private fun handleGenerateNewAddress(accountIndex: Int) {
             val walletWithData = getWalletOrLog() ?: return
-            walletWithData.wallet.registerNewAddress(accountIndex)
+            val addressIndex = walletWithData.wallet.registerNewAddress(accountIndex)
             walletWithData.wallet.store()
             refreshWalletView(walletWithData)
             forEachObserver {
-                it.onAddressGenerated()
+                it.onAddressGenerated(accountIndex, addressIndex)
+                it.onWalletUpdated(walletWithData)
             }
         }
 
@@ -395,28 +385,14 @@ class WalletService :
             Timber.w("Thawing enotes is not implemented yet")
         }
 
-        private fun handleSetAddressLabel(
-            _accountIndex: Int,
-            _addressIndex: Int,
-            _label: String,
-        ) {
-            Timber.w("Setting address labels is not implemented yet")
-        }
-
-        private fun handleSetAccountLabel(
-            _index: Int,
-            _label: String,
-        ) {
-            Timber.w("Setting account labels is not implemented yet")
-        }
-
         private fun handleCreateAccount() {
             val walletWithData = getWalletOrLog() ?: return
-            walletWithData.wallet.registerNewAccount()
+            walletWithData.wallet.currentAccountIndex = walletWithData.wallet.registerNewAccount()
             walletWithData.wallet.store()
             refreshWalletView(walletWithData)
             forEachObserver {
                 it.onAccountCreated()
+                it.onWalletUpdated(walletWithData)
             }
         }
 
@@ -427,6 +403,7 @@ class WalletService :
             walletWithData.wallet.currentAccountIndex = index
             forEachObserver {
                 it.onAccountSet(index)
+                it.onWalletUpdated(walletWithData)
             }
         }
     }
@@ -726,26 +703,10 @@ class WalletService :
         handler.sendMessage(message)
     }
 
-    fun generateNewAddress(
-        accountIndex: Int,
-        label: String,
-    ) {
+    fun generateNewAddress(accountIndex: Int) {
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.GENERATE_NEW_ADDRESS.value()
         message.data.putInt(Constants.EXTRA_ACCOUNT_INDEX, accountIndex)
-        handler.sendMessage(message)
-    }
-
-    fun setAddressLabel(
-        accountIndex: Int,
-        addressIndex: Int,
-        label: String,
-    ) {
-        val message = handler.obtainMessage()
-        message.arg1 = WalletServiceCommand.SET_ADDRESS_LABEL.value()
-        message.data.putInt(Constants.EXTRA_ACCOUNT_INDEX, accountIndex)
-        message.data.putInt(Constants.EXTRA_ADDRESS_INDEX, addressIndex)
-        message.data.putString(Constants.EXTRA_ADDRESS_LABEL, label)
         handler.sendMessage(message)
     }
 
@@ -810,10 +771,9 @@ class WalletService :
         handler.sendMessage(message)
     }
 
-    fun createAccount(label: String? = null) {
+    fun createAccount() {
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.CREATE_ACCOUNT.value()
-        message.data.putString(Constants.EXTRA_ACCOUNT_LABEL, label)
         handler.sendMessage(message)
     }
 
@@ -821,17 +781,6 @@ class WalletService :
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.SET_ACCOUNT.value()
         message.data.putInt(Constants.EXTRA_ACCOUNT_INDEX, index)
-        handler.sendMessage(message)
-    }
-
-    fun setAccountLabel(
-        index: Int,
-        label: String,
-    ) {
-        val message = handler.obtainMessage()
-        message.arg1 = WalletServiceCommand.SET_ACCOUNT_LABEL.value()
-        message.data.putInt(Constants.EXTRA_ACCOUNT_INDEX, index)
-        message.data.putString(Constants.EXTRA_ACCOUNT_LABEL, label)
         handler.sendMessage(message)
     }
 }
@@ -887,12 +836,9 @@ interface WalletServiceObserver : LifecycleOwner {
 
     fun onWalletPasswordSet() {}
 
-    fun onAddressGenerated() {}
-
-    fun onAddressLabelChanged(
+    fun onAddressGenerated(
         accountIndex: Int,
         addressIndex: Int,
-        label: String,
     ) {}
 
     fun onTransactionCreated(transaction: TransactionView) {}
@@ -907,11 +853,6 @@ interface WalletServiceObserver : LifecycleOwner {
     fun onAccountCreated() {}
 
     fun onAccountSet(index: Int) {}
-
-    fun onAccountLabelChanged(
-        index: Int,
-        label: String,
-    ) {}
 }
 
 private enum class WalletServiceCommand {
@@ -919,7 +860,6 @@ private enum class WalletServiceCommand {
     OPEN_WALLET,
     RECONNECT_DAEMON,
     SET_PASSWORD,
-    SET_ADDRESS_LABEL,
     GENERATE_NEW_ADDRESS,
     CREATE_SWEEP_TX,
     CREATE_TX,
@@ -928,7 +868,6 @@ private enum class WalletServiceCommand {
     THAW_ENOTES,
     CREATE_ACCOUNT,
     SET_ACCOUNT,
-    SET_ACCOUNT_LABEL,
     ;
 
     fun value() = ordinal

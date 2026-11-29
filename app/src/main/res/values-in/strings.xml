@@ -146,7 +146,6 @@
     <string name="account_label">#<xliff:g>%1$d</xliff:g> <xliff:g>%2$s</xliff:g></string>
     <string name="network_header">Jaringan</string>
     <string name="accounts_header">Akun</string>
-    <string name="add_account_header">Tambah akun</string>
     <string name="account_details_header">Detail akun</string>
     <string name="address_details_header">Detail alamat</string>
     <string name="transaction_header">Transaksi</string>
@@ -246,13 +245,9 @@
     <string name="activity_wallet_change_password_new_password_does_not_match_toast">Konfirmasi kata sandi tidak cocok</string>
     <string name="activity_wallet_change_password_changing_password_toast">Menyimpan kata sandi…</string>
     <string name="activity_wallet_change_password_password_changed_toast">Kata sandi telah diubah</string>
-    <string name="activity_account_add_name_label">Nama</string>
-    <string name="activity_account_add_name_hint">Akun saya</string>
-    <string name="activity_account_add_create_button">Tambah</string>
     <string name="activity_account_details_name_label">Nama</string>
     <string name="activity_account_details_name_hint">Akun saya</string>
     <string name="activity_account_details_save_button">Simpan</string>
-    <string name="activity_account_list_create_button">Tambah akun</string>
     <string name="activity_address_details_name_label">Nama</string>
     <string name="activity_address_details_name_hint">Alamat saya</string>
     <string name="activity_address_details_save_button">Simpan</string>

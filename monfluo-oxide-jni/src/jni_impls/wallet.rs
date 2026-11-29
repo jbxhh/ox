@@ -279,6 +279,24 @@ pub fn sync<'local>(
     .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+#[jni_mangle("org.monfluo.wallet.lib.wallet.Wallet", "registerNewAccount")]
+pub fn register_new_account<'local>(
+    mut env: EnvUnowned<'local>,
+    java_wallet: JObject<'local>,
+) -> jint {
+    let cache = crate::java::get_cache();
+
+    env.with_env(|env| {
+        crate::RUNTIME.block_on(async {
+            let wallet_handle = crate::java::get_handle(env, cache, &java_wallet);
+            let wallet = crate::bridge::from_java_handle::<Wallet>(wallet_handle);
+            let new_account = wallet.register_new_account().await;
+            Ok::<jint, jni::errors::Error>(new_account as i32)
+        })
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 #[jni_mangle("org.monfluo.wallet.lib.wallet.Wallet", "registerNewAddress")]
 pub fn register_new_address<'local>(
     mut env: EnvUnowned<'local>,

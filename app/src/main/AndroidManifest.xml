@@ -115,11 +115,6 @@
         </activity>
 
         <activity
-            android:name=".activity.ActivityAccountAdd"
-            android:exported="false">
-        </activity>
-
-        <activity
             android:name=".activity.ActivityAccountDetails"
             android:exported="false">
         </activity>
