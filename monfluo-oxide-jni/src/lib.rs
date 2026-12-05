@@ -1,6 +1,7 @@
 #![forbid(clippy::unwrap_used)]
 
 pub mod bridge;
+#[macro_use]
 pub mod java;
 pub mod jni_impls;
 

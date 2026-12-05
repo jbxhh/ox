@@ -48,8 +48,6 @@ import org.monfluo.wallet.lib.seed.Seed
 import org.monfluo.wallet.lib.seed.SeedLanguage
 import org.monfluo.wallet.lib.seed.SeedType
 import timber.log.Timber
-import kotlin.io.path.Path
-import kotlin.io.path.name
 import kotlin.math.max
 
 class ActivityWalletCreate : ActivityBase() {
@@ -168,7 +166,15 @@ class ActivityWalletCreate : ActivityBase() {
         walletPasswordEditText.addTextChangedListener(
             object : SimpleTextWatcher() {
                 override fun afterTextChanged(editable: Editable) {
-                    viewModel.setPassphrase(editable.toString())
+                    viewModel.password.value = editable.toString()
+                }
+            },
+        )
+
+        walletPasswordConfirmEditText.addTextChangedListener(
+            object : SimpleTextWatcher() {
+                override fun afterTextChanged(editable: Editable) {
+                    viewModel.confirmedPassphrase.value = editable.toString()
                 }
             },
         )
@@ -177,14 +183,6 @@ class ActivityWalletCreate : ActivityBase() {
             object : SimpleTextWatcher() {
                 override fun afterTextChanged(editable: Editable) {
                     viewModel.seed.value = editable.toString()
-                }
-            },
-        )
-
-        walletPasswordConfirmEditText.addTextChangedListener(
-            object : SimpleTextWatcher() {
-                override fun afterTextChanged(editable: Editable) {
-                    viewModel.setConfirmedPassphrase(editable.toString())
                 }
             },
         )
@@ -315,9 +313,9 @@ class ActivityWalletCreate : ActivityBase() {
         walletSeed: String,
         restoreHeightText: String,
     ) {
-        val walletName = walletNameEditText.text.toString()
-        if (!Helper.isValidWalletName(walletName)) {
-            Toast.makeText(this, getString(R.string.toast_invalid_wallet_name), Toast.LENGTH_SHORT).show()
+        val walletName = walletNameEditText.text.toString().trim()
+        if (walletName.isBlank()) {
+            Toast.makeText(this, getString(R.string.toast_blank_wallet_name), Toast.LENGTH_SHORT).show()
             return
         }
         lifecycleScope.launch(Dispatchers.IO) {
@@ -331,7 +329,7 @@ class ActivityWalletCreate : ActivityBase() {
     }
 
     private fun getWalletNameSuggestion(): String {
-        val wallets = Monfluo.listWallets(Helper.getWalletRoot(this).absolutePath).map { Path(it).name }.toSet()
+        val wallets = Monfluo.listWallets(Helper.getWalletRoot(this).absolutePath).map { it.name }.toSet()
         if (!wallets.contains(Constants.DEFAULT_WALLET_NAME)) {
             return Constants.DEFAULT_WALLET_NAME
         }
@@ -381,7 +379,7 @@ internal class CreateWalletViewModel : ViewModel() {
     val developerModeEnabled = MutableLiveData(false)
     val networkType = MutableLiveData(Network.Mainnet)
     val password: MutableLiveData<String> = MutableLiveData("")
-    private val confirmedPassphrase = MutableLiveData("")
+    val confirmedPassphrase = MutableLiveData("")
     val seed = MutableLiveData("")
     val seedOffsetPassphrase = MutableLiveData("")
     private val creatingWallet = MutableLiveData(false)
@@ -523,13 +521,5 @@ internal class CreateWalletViewModel : ViewModel() {
     private fun createLanguage(selection: SeedSelection): SeedLanguage {
         val type = selection.type ?: SeedType.Monero
         return selection.language ?: type.defaultLanguage()
-    }
-
-    fun setPassphrase(passphrase: String) {
-        this.password.value = passphrase
-    }
-
-    fun setConfirmedPassphrase(confirmedPassphrase: String) {
-        this.confirmedPassphrase.value = confirmedPassphrase
     }
 }

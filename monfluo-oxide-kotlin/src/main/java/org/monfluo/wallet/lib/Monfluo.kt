@@ -1,6 +1,7 @@
 package org.monfluo.wallet.lib
 
 import org.monfluo.wallet.lib.data.Network
+import org.monfluo.wallet.lib.data.WalletInfo
 import org.monfluo.wallet.lib.seed.Seed
 import org.monfluo.wallet.lib.seed.SeedLanguage
 import org.monfluo.wallet.lib.wallet.Daemon
@@ -11,16 +12,16 @@ object Monfluo {
 
     external fun monfluoVersion(): String
 
-    external fun listWallets(monfluoDirectory: String): List<String>
+    external fun listWallets(monfluoDirectory: String): List<WalletInfo>
 
     external fun deleteWallet(
         monfluoDirectory: String,
-        name: String,
+        id: String,
     )
 
     external fun renameWallet(
         monfluoDirectory: String,
-        name: String,
+        id: String,
         newName: String,
     )
 
@@ -31,7 +32,7 @@ object Monfluo {
         password: String,
         seedLanguage: SeedLanguage,
         seedOffset: String?,
-    )
+    ): String
 
     external fun <L : SeedLanguage> restoreWallet(
         monfluoDirectory: String,
@@ -41,7 +42,7 @@ object Monfluo {
         seed: Seed<L>,
         seedOffset: String?,
         height: Int?,
-    )
+    ): String
 
     external fun restoreWalletFromKeys(
         monfluoDirectory: String,
@@ -51,11 +52,11 @@ object Monfluo {
         privateSpendKey: String,
         privateViewKey: String,
         height: Int?,
-    )
+    ): String
 
     external fun openWallet(
         monfluoDirectory: String,
-        name: String,
+        id: String,
         password: String,
     ): Wallet
 

@@ -28,6 +28,7 @@
     <string name="toast_proxy_saved">Proxy settings saved</string>
     <!-- Toast shown when user attempts to edit wallet before it is closed -->
     <string name="toast_wallet_not_closed">Please wait until wallet is closed</string>
+    <string name="toast_blank_wallet_name">Wallet name cannot be empty</string>
     <!-- Toast shown when node is deleted -->
     <string name="toast_node_deleted">Node deleted</string>
     <!-- Toast shown on failing to delete node -->
@@ -420,7 +421,6 @@ Monfluo is Free/Libre and Open Source Software licensed under GPLv3.
     <string name="dialog_delete_wallet_message">Are you sure that you want to delete your wallet? This action is irreversible and you will permanently lose your funds unless you have backed up your wallet.</string>
     <string name="dialog_delete_wallet_action_yes">Yes, delete wallet</string>
     <string name="dialog_delete_wallet_action_no">No</string>
-    <string name="toast_invalid_wallet_name">Wallet names cannot be empty, "." or ".." or contain "/" or "\\" characters.</string>
     <string name="content_description_network_status_icon_opening_wallet">Network status - opening wallet</string>
     <string name="content_description_network_status_icon_starting_synchronization">Network status - starting synchronization</string>
     <string name="content_description_network_status_icon_synchronizing_wallet">Network status - synchronizing wallet</string>

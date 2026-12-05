@@ -15,9 +15,9 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 #[cfg(target_os = "android")]
 fn init_certificate_verification(
     env: &mut Env,
-    context: JObject,
+    java_context: JObject,
 ) -> Result<(), jni::errors::Error> {
-    rustls_platform_verifier::android::init_with_env(env, context)
+    rustls_platform_verifier::android::init_with_env(env, java_context)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -44,8 +44,8 @@ pub fn monfluo_version<'local>(
     _class: JClass<'local>,
 ) -> JObject<'local> {
     env.with_env(|env| {
-        let version = env.new_string(monfluo_oxide::VERSION).unwrap();
-        Ok::<JObject<'local>, jni::errors::Error>(version.into())
+        let java_version = create_new_string!(env, monfluo_oxide::VERSION);
+        Ok::<JObject<'local>, jni::errors::Error>(java_version.into())
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -68,14 +68,12 @@ pub fn list_wallets<'local>(
             let wallets = monfluo_oxide::wallet::Wallet::list(monfluo_directory)
                 .await
                 .unwrap();
-            let list = crate::java::new_arraylist(env, cache);
+            let java_list = crate::java::new_arraylist(env, cache);
             for wallet in wallets {
-                let wallet = env
-                    .new_string(wallet)
-                    .expect("Failed to create java string for a wallet name");
-                crate::java::list_add(env, cache, &list, &JObject::from(wallet));
+                let java_wallet_info = crate::java::new_wallet_info(env, cache, &wallet);
+                crate::java::list_add(env, cache, &java_list, &java_wallet_info);
             }
-            Ok::<JObject, jni::errors::Error>(list)
+            Ok::<JObject, jni::errors::Error>(java_list)
         })
     })
     .resolve::<ThrowRuntimeExAndDefault>()
@@ -86,7 +84,7 @@ pub fn delete_wallet<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     java_monfluo_directory: JString,
-    java_wallet_name: JString,
+    java_wallet_id: JString,
 ) {
     env.with_env(|env| {
         crate::RUNTIME.block_on(async {
@@ -95,8 +93,8 @@ pub fn delete_wallet<'local>(
                     .to_cow_str(),
             )
             .unwrap();
-            let wallet_name = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_name);
-            monfluo_oxide::wallet::Wallet::delete(monfluo_directory, &wallet_name.to_cow_str())
+            let wallet_id = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_id);
+            monfluo_oxide::wallet::Wallet::delete(monfluo_directory, &wallet_id.to_cow_str())
                 .await
                 .unwrap();
             Ok::<(), jni::errors::Error>(())
@@ -110,7 +108,7 @@ pub fn rename_wallet<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     java_monfluo_directory: JString,
-    java_wallet_name: JString,
+    java_wallet_id: JString,
     java_new_wallet_name: JString,
 ) {
     env.with_env(|env| {
@@ -120,12 +118,12 @@ pub fn rename_wallet<'local>(
                     .to_cow_str(),
             )
             .unwrap();
-            let wallet_name = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_name);
+            let wallet_id = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_id);
             let new_wallet_name =
                 crate::java::JavaStringHelper::from_jstring(env, &java_new_wallet_name);
             monfluo_oxide::wallet::Wallet::rename(
                 monfluo_directory,
-                &wallet_name.to_cow_str(),
+                &wallet_id.to_cow_str(),
                 &new_wallet_name.to_cow_str(),
             )
             .await
@@ -146,7 +144,7 @@ pub fn create_wallet<'local>(
     java_password: JString,
     java_seed_language: JObject<'local>,
     java_seed_offset: JString<'local>,
-) {
+) -> JString<'local> {
     let cache = crate::java::get_cache();
 
     env.with_env(|env| {
@@ -179,7 +177,7 @@ pub fn create_wallet<'local>(
                 }
             };
 
-            monfluo_oxide::wallet::Wallet::create(
+            let wallet_id = monfluo_oxide::wallet::Wallet::create(
                 monfluo_directory,
                 network,
                 &wallet_name.to_cow_str(),
@@ -195,10 +193,11 @@ pub fn create_wallet<'local>(
             .await
             .unwrap();
 
-            Ok::<(), jni::errors::Error>(())
+            let java_wallet_id = create_new_string!(env, wallet_id);
+            Ok::<JString, jni::errors::Error>(java_wallet_id)
         })
     })
-    .resolve::<ThrowRuntimeExAndDefault>();
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[jni_mangle("org.monfluo.wallet.lib.Monfluo", "restoreWallet")]
@@ -212,7 +211,7 @@ pub fn restore_wallet<'local>(
     java_seed: JObject<'local>,
     java_seed_offset: JString,
     java_height: JObject<'local>,
-) {
+) -> JString<'local> {
     let cache = crate::java::get_cache();
 
     env.with_env(|env| {
@@ -239,7 +238,7 @@ pub fn restore_wallet<'local>(
                 }
             };
 
-            monfluo_oxide::wallet::Wallet::create(
+            let wallet_id = monfluo_oxide::wallet::Wallet::create(
                 monfluo_directory,
                 network,
                 &wallet_name.to_cow_str(),
@@ -255,10 +254,11 @@ pub fn restore_wallet<'local>(
             .await
             .unwrap();
 
-            Ok::<(), jni::errors::Error>(())
+            let java_wallet_id = create_new_string!(env, wallet_id);
+            Ok::<JString, jni::errors::Error>(java_wallet_id)
         })
     })
-    .resolve::<ThrowRuntimeExAndDefault>();
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[jni_mangle("org.monfluo.wallet.lib.Monfluo", "openWallet")]
@@ -266,7 +266,7 @@ pub fn open_wallet<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     java_monfluo_directory: JString,
-    java_name: JString,
+    java_wallet_id: JString,
     java_password: JString,
 ) -> JObject<'local> {
     let cache = crate::java::get_cache();
@@ -278,12 +278,12 @@ pub fn open_wallet<'local>(
                     .to_cow_str(),
             )
             .expect("Failed to convert java monfluo directory to PathBuf");
-            let wallet_name = crate::java::JavaStringHelper::from_jstring(env, &java_name);
+            let wallet_id = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_id);
             let password = crate::java::JavaStringHelper::from_jstring(env, &java_password);
 
             let wallet = monfluo_oxide::wallet::Wallet::open(
                 monfluo_directory,
-                &wallet_name.to_cow_str(),
+                &wallet_id.to_cow_str(),
                 &password.to_cow_str(),
             )
             .await

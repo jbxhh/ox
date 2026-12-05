@@ -63,7 +63,7 @@
         android:paddingHorizontal="@dimen/padding_big"
         android:paddingTop="@dimen/padding_big"
         android:background="@color/transparent"
-        tools:context="org.monfluo.wallet.ActivityHome">
+        tools:context="org.monfluo.wallet.android.activity.ActivityHome">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/wallet_card_layout"

@@ -7,13 +7,14 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
+import org.monfluo.wallet.lib.data.WalletInfo
 
 class AdapterWallet(
     private val listener: AdapterWalletListener,
 ) : RecyclerView.Adapter<AdapterWallet.ViewHolder>() {
-    private var wallets: List<String> = listOf()
+    private var wallets: List<WalletInfo> = listOf()
 
-    fun setWallets(wallets: List<String>) {
+    fun setWallets(wallets: List<WalletInfo>) {
         if (this.wallets != wallets) {
             this.wallets = wallets
             notifyDataSetChanged()
@@ -40,12 +41,12 @@ class AdapterWallet(
     interface AdapterWalletListener {
         fun onWalletSelected(
             self: AdapterWallet,
-            wallet: String,
+            wallet: WalletInfo,
         )
 
         fun onWalletEdit(
             self: AdapterWallet,
-            wallet: String,
+            wallet: WalletInfo,
         )
     }
 
@@ -58,13 +59,13 @@ class AdapterWallet(
         private lateinit var editWalletImageButton: ImageButton
 
         fun bind(
-            wallet: String,
+            wallet: WalletInfo,
         ) {
             walletIconImageButton = itemView.findViewById(R.id.wallet_icon_imagebutton)
             walletNameTextView = itemView.findViewById(R.id.wallet_label_textview)
             editWalletImageButton = itemView.findViewById(R.id.edit_wallet_imagebutton)
 
-            walletNameTextView.text = wallet
+            walletNameTextView.text = wallet.name
 
             itemView.setOnClickListener {
                 listener.onWalletSelected(this@AdapterWallet, wallet)

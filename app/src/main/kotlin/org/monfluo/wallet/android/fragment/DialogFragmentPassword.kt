@@ -12,7 +12,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.monfluo.wallet.android.R
 
 class DialogFragmentPassword(
-    private val wallet: String,
+    private val walletId: String,
     private val preventGoingBack: Boolean,
     private val listener: Listener,
 ) : BottomSheetDialogFragment() {

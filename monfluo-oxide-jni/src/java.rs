@@ -175,6 +175,9 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo: &str = "org.monfluo.wallet.lib.data.NodeInfo";
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT);
 
+    pub const CLASS__org_monfluo_wallet_lib_data_WalletInfo: &str = "org.monfluo.wallet.lib.data.WalletInfo";
+    pub const CLASS__org_monfluo_wallet_lib_data_WalletInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__java_lang_String));
+
     pub const FIELD_SIGNATURE__LONG: &str = concat!(JAVA_LONG);
     pub const FIELD_SIGNATURE__BYTE_ARRAY: &str = java_array!(JAVA_BYTE);
     pub const FIELD_SIGNATURE__java_lang_String: &str = java_class!(CLASS__java_lang_String);
@@ -195,7 +198,7 @@ use monfluo_oxide::{
         interface::{FeePriority, InterfaceError, NodeInfo},
     },
     wallet::{
-        Payment, SyncError, WalletSyncState,
+        Payment, SyncError, WalletInfo, WalletSyncState,
         view::{
             WalletView,
             account::AccountView,
@@ -714,6 +717,7 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_data_AccountView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_AddressView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_NodeInfo: Global<JClass<'static>>,
+    pub class__org_monfluo_wallet_lib_data_WalletInfo: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_MoneroBytes: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_Payment: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_TransactionBlockInfo: Global<JClass<'static>>,
@@ -795,6 +799,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_data_AccountView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_AccountView);
     let class__org_monfluo_wallet_lib_data_AddressView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_AddressView);
     let class__org_monfluo_wallet_lib_data_NodeInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_NodeInfo);
+    let class__org_monfluo_wallet_lib_data_WalletInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_WalletInfo);
     let class__org_monfluo_wallet_lib_data_MoneroBytes = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_MoneroBytes);
     let class__org_monfluo_wallet_lib_data_Payment = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_Payment);
     let class__org_monfluo_wallet_lib_data_TransactionBlockInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo);
@@ -870,6 +875,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_data_AccountView,
             class__org_monfluo_wallet_lib_data_AddressView,
             class__org_monfluo_wallet_lib_data_NodeInfo,
+            class__org_monfluo_wallet_lib_data_WalletInfo,
             class__org_monfluo_wallet_lib_data_MoneroBytes,
             class__org_monfluo_wallet_lib_data_Payment,
             class__org_monfluo_wallet_lib_data_TransactionBlockInfo,
@@ -968,8 +974,8 @@ fn try_from_java_enum_using_from_str<'env, E: FromStr>(
     cache: &JniCache,
     java_enum: &JObject<'env>,
 ) -> Result<E, <E as FromStr>::Err> {
-    let enum_name = enum_name(env, cache, java_enum);
-    let enum_name = JavaStringHelper::from_jstring(env, &enum_name);
+    let java_enum_name = enum_name(env, cache, java_enum);
+    let enum_name = JavaStringHelper::from_jstring(env, &java_enum_name);
     let enum_name = &*enum_name.to_cow_str();
     E::from_str(enum_name)
 }
@@ -1096,7 +1102,7 @@ pub fn enum_name<'env>(
     cache: &JniCache,
     java_enum: &JObject<'env>,
 ) -> JString<'env> {
-    let name = call_cached_method!(
+    let java_name = call_cached_method!(
         env,
         cache,
         java_enum,
@@ -1104,7 +1110,7 @@ pub fn enum_name<'env>(
         jobject,
         &[]
     );
-    cast_to_string!(env, name)
+    cast_to_string!(env, java_name)
 }
 
 pub fn get_handle<'env>(env: &mut Env<'env>, cache: &JniCache, object: &JObject<'env>) -> usize {
@@ -1179,11 +1185,11 @@ pub fn new_address<'env>(
 pub fn from_java_address<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
-    address: &JObject<'env>,
+    java_address: &JObject<'env>,
 ) -> MoneroAddress {
     let java_value = get_field!(
         env,
-        address,
+        java_address,
         jobject,
         &cache.class__org_monfluo_wallet_lib_data_Address__field__value,
         cache.field_signature__java_lang_String
@@ -1191,7 +1197,7 @@ pub fn from_java_address<'env>(
     let java_value = cast_to_string!(env, java_value);
     let java_network = get_field!(
         env,
-        address,
+        java_address,
         jobject,
         &cache.class__org_monfluo_wallet_lib_data_Address__field__network,
         cache.field_signature__org_monfluo_wallet_lib_data_Network
@@ -1732,6 +1738,26 @@ pub fn new_node_info<'env>(
     )
 }
 
+pub fn new_wallet_info<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    wallet_info: &WalletInfo,
+) -> JObject<'env> {
+    let WalletInfo { id, name } = wallet_info;
+    let java_id = create_new_string!(env, id);
+    let java_name = create_new_string!(env, name);
+    create_new_object!(
+        env,
+        cache,
+        class__org_monfluo_wallet_lib_data_WalletInfo,
+        CLASS__org_monfluo_wallet_lib_data_WalletInfo__METHOD__init2__SIGNATURE,
+        &[
+            JValue::Object(&JObject::from(java_id)),
+            JValue::Object(&JObject::from(java_name))
+        ]
+    )
+}
+
 pub fn new_monero_bytes<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
@@ -2001,35 +2027,35 @@ pub fn to_java_polyseed_language<'env>(
 pub fn from_java_monero_seed_language<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
-    monero_seed_language: &JObject<'env>,
+    java_monero_seed_language: &JObject<'env>,
 ) -> monfluo_oxide::monero_wallet_util::seed::original::Language {
-    from_java_enum_using_from_str(env, cache, monero_seed_language)
+    from_java_enum_using_from_str(env, cache, java_monero_seed_language)
 }
 
 pub fn from_java_polyseed_language<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
-    polyseed_language: &JObject<'env>,
+    java_polyseed_language: &JObject<'env>,
 ) -> monfluo_oxide::monero_wallet_util::seed::polyseed::Language {
-    from_java_enum_using_from_str(env, cache, polyseed_language)
+    from_java_enum_using_from_str(env, cache, java_polyseed_language)
 }
 
 pub fn from_java_seed_language<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
-    seed_language: &JObject<'env>,
+    java_seed_language: &JObject<'env>,
 ) -> monfluo_oxide::monero_wallet_util::seed::SeedType {
-    let seed_language_class = env.get_object_class(seed_language).unwrap();
-    let seed_language_class_name = seed_language_class.get_name(env).unwrap();
-    match &*JavaStringHelper::from_jstring(env, &seed_language_class_name).to_cow_str() {
+    let java_seed_language_class = env.get_object_class(java_seed_language).unwrap();
+    let java_seed_language_class_name = java_seed_language_class.get_name(env).unwrap();
+    match &*JavaStringHelper::from_jstring(env, &java_seed_language_class_name).to_cow_str() {
         CLASS__org_monfluo_wallet_lib_seed_MoneroSeedLanguage => {
             monfluo_oxide::monero_wallet_util::seed::SeedType::Original(
-                from_java_monero_seed_language(env, cache, seed_language),
+                from_java_monero_seed_language(env, cache, java_seed_language),
             )
         }
         CLASS__org_monfluo_wallet_lib_seed_PolyseedLanguage => {
             monfluo_oxide::monero_wallet_util::seed::SeedType::Polyseed(
-                from_java_polyseed_language(env, cache, seed_language),
+                from_java_polyseed_language(env, cache, java_seed_language),
             )
         }
         _ => unreachable!(),

@@ -98,9 +98,9 @@ pub fn get_words_monero<'local>(
     let cache = crate::java::get_cache();
 
     env.with_env(|env| {
-        let list = crate::java::new_arraylist(env, cache);
-        let enum_name = crate::java::enum_name(env, cache, &java_monero_seed_language);
-        let enum_name = crate::java::JavaStringHelper::from_jstring(env, &enum_name);
+        let java_list = crate::java::new_arraylist(env, cache);
+        let java_enum_name = crate::java::enum_name(env, cache, &java_monero_seed_language);
+        let enum_name = crate::java::JavaStringHelper::from_jstring(env, &java_enum_name);
         let words = monfluo_oxide::monero_wallet_util::seed::original::Language::from_str(
             &enum_name.to_cow_str(),
         )
@@ -108,13 +108,11 @@ pub fn get_words_monero<'local>(
         .get_words();
 
         for word in words {
-            let word = env
-                .new_string(word)
-                .expect("Failed to create java string for a monero language word");
-            crate::java::list_add(env, cache, &list, &JObject::from(word));
+            let java_word = create_new_string!(env, word);
+            crate::java::list_add(env, cache, &java_list, &JObject::from(java_word));
         }
 
-        Ok::<JObject<'local>, jni::errors::Error>(list)
+        Ok::<JObject<'local>, jni::errors::Error>(java_list)
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -127,9 +125,9 @@ pub fn get_words_polyseed<'local>(
     let cache = crate::java::get_cache();
 
     env.with_env(|env| {
-        let list = crate::java::new_arraylist(env, cache);
-        let enum_name = crate::java::enum_name(env, cache, &java_polyseed_language);
-        let enum_name = crate::java::JavaStringHelper::from_jstring(env, &enum_name);
+        let java_list = crate::java::new_arraylist(env, cache);
+        let java_enum_name = crate::java::enum_name(env, cache, &java_polyseed_language);
+        let enum_name = crate::java::JavaStringHelper::from_jstring(env, &java_enum_name);
         let words = monfluo_oxide::monero_wallet_util::seed::polyseed::Language::from_str(
             &enum_name.to_cow_str(),
         )
@@ -137,13 +135,11 @@ pub fn get_words_polyseed<'local>(
         .get_words();
 
         for word in words {
-            let word = env
-                .new_string(word)
-                .expect("Failed to create java string for a polyseed language word");
-            crate::java::list_add(env, cache, &list, &JObject::from(word));
+            let java_word = create_new_string!(env, word);
+            crate::java::list_add(env, cache, &java_list, &JObject::from(java_word));
         }
 
-        Ok::<JObject<'local>, jni::errors::Error>(list)
+        Ok::<JObject<'local>, jni::errors::Error>(java_list)
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }

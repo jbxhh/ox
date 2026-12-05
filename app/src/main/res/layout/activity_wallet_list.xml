@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="@dimen/padding_big"
-    tools:context="org.monfluo.wallet.WalletsActivity">
+    tools:context="org.monfluo.wallet.android.activity.ActivityWalletList">
 
     <TextView
         android:id="@+id/application_name_header_textview"

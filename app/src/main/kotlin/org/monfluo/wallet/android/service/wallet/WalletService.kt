@@ -136,9 +136,9 @@ class WalletService :
                     Timber.e("WalletHandler received UNKNOWN(%d) command", commandType)
                 }
                 WalletServiceCommand.OPEN_WALLET -> {
-                    val wallet = data.getString(Constants.EXTRA_WALLET_NAME)!!
+                    val walletId = data.getString(Constants.EXTRA_WALLET_ID)!!
                     val walletPassword = data.getString(Constants.EXTRA_WALLET_PASSWORD)!!
-                    handleOpenWallet(wallet, walletPassword)
+                    handleOpenWallet(walletId, walletPassword)
                 }
                 WalletServiceCommand.RECONNECT_DAEMON -> {
                     handleReconnectDaemon()
@@ -213,10 +213,10 @@ class WalletService :
         }
 
         private fun handleOpenWallet(
-            wallet: String,
+            walletId: String,
             walletPassword: String,
         ) {
-            val wallet = Monfluo.openWallet(Helper.getWalletRoot(this@WalletService).absolutePath, wallet, walletPassword)
+            val wallet = Monfluo.openWallet(Helper.getWalletRoot(this@WalletService).absolutePath, walletId, walletPassword)
             val walletView = wallet.getWalletView()
             val walletSyncData = WalletSyncData(DaemonState.NotSelected, walletView.currentHeight ?: 0)
             val walletWithData = WalletWithData(wallet, walletSyncData, walletView)
@@ -641,13 +641,13 @@ class WalletService :
 
     // used by activities that [want to] OPEN wallets (but do not have one opened yet)
     fun openWallet(
-        wallet: String,
+        walletId: String,
         walletPassword: String,
     ) {
         closeWallet()
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.OPEN_WALLET.value()
-        message.data.putString(Constants.EXTRA_WALLET_NAME, wallet)
+        message.data.putString(Constants.EXTRA_WALLET_ID, walletId)
         message.data.putString(Constants.EXTRA_WALLET_PASSWORD, walletPassword)
         handler.sendMessage(message)
     }

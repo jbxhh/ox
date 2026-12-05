@@ -65,26 +65,27 @@ class ActivityWalletDetails : ActivityBase() {
             finish()
         }
         doneButton.setOnClickListener {
-            val wallet = viewModel.wallet.value!!
-            val newWalletName = walletNameEditText.text.toString()
-            if (wallet != newWalletName) {
-                if (!Helper.isValidWalletName(newWalletName)) {
-                    Toast.makeText(this, getString(R.string.toast_invalid_wallet_name), Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                Monfluo.renameWallet(Helper.getWalletRoot(this).absolutePath, wallet, newWalletName)
+            val walletId = viewModel.walletId.value!!
+            val walletName = viewModel.walletName.value!!
+            val newWalletName = walletNameEditText.text.toString().trim()
+            if (newWalletName.isBlank()) {
+                Toast.makeText(this, getString(R.string.toast_blank_wallet_name), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (walletName != newWalletName) {
+                Monfluo.renameWallet(Helper.getWalletRoot(this).absolutePath, walletId, newWalletName)
             }
             finish()
         }
         deleteButton.setOnClickListener {
-            val wallet = viewModel.wallet.value!!
+            val walletId = viewModel.walletId.value!!
 
             AlertDialog
                 .Builder(this)
                 .setTitle(getString(R.string.dialog_delete_wallet_title))
                 .setMessage(getString(R.string.dialog_delete_wallet_message))
                 .setPositiveButton(getString(R.string.dialog_delete_wallet_action_yes)) { _, _ ->
-                    Monfluo.deleteWallet(Helper.getWalletRoot(this).absolutePath, wallet)
+                    Monfluo.deleteWallet(Helper.getWalletRoot(this).absolutePath, walletId)
                     finish()
                 }.setNegativeButton(getString(R.string.dialog_delete_wallet_action_no), null)
                 .create()
@@ -93,21 +94,26 @@ class ActivityWalletDetails : ActivityBase() {
     }
 
     private fun bindObservers() {
-        viewModel.wallet.observe(this) { wallet ->
-            if (wallet != null && walletNameEditText.text.isEmpty()) {
-                walletNameEditText.setText(wallet)
+        viewModel.walletName.observe(this) { walletName ->
+            if (walletName != null && walletNameEditText.text.isEmpty()) {
+                walletNameEditText.setText(walletName)
             }
         }
     }
 
     private fun init() {
-        val wallet = intent.getStringExtra(Constants.EXTRA_WALLET_NAME)
-        if (viewModel.wallet.value == null) {
-            viewModel.wallet.value = wallet
+        val walletId = intent.getStringExtra(Constants.EXTRA_WALLET_ID)
+        val walletName = intent.getStringExtra(Constants.EXTRA_WALLET_NAME)
+        if (viewModel.walletId.value == null) {
+            viewModel.walletId.value = walletId
+        }
+        if (viewModel.walletName.value == null) {
+            viewModel.walletName.value = walletName
         }
     }
 }
 
 internal class ActivityWalletDetailsViewModel : ViewModel() {
-    val wallet: MutableLiveData<String?> = MutableLiveData(null)
+    val walletId: MutableLiveData<String?> = MutableLiveData(null)
+    val walletName: MutableLiveData<String?> = MutableLiveData(null)
 }

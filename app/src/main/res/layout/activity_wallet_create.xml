@@ -9,7 +9,7 @@
     android:scrollbars="none"
     android:padding="@dimen/padding_big"
     android:background="@color/transparent"
-    tools:context="org.monfluo.wallet.activity.ActivityWalletCreate">
+    tools:context="org.monfluo.wallet.android.activity.ActivityWalletCreate">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/create_wallet_activity_main_view"

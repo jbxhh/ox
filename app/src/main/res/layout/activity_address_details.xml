@@ -6,7 +6,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/padding_big">
+    android:padding="@dimen/padding_big"
+    tools:context="org.monfluo.wallet.android.activity.ActivityAddressDetails">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/header_layout_view"

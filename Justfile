@@ -177,6 +177,14 @@ app-kill-release:
     adb shell am force-stop org.monfluo.wallet.android
 
 [group('app')]
+app-clear-data:
+    adb shell pm clear org.monfluo.wallet.android.debug
+
+[group('app')]
+app-clear-data-release:
+    adb shell pm clear org.monfluo.wallet.android
+
+[group('app')]
 app-run:
     adb shell monkey -p org.monfluo.wallet.android.debug 1
 

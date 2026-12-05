@@ -21,7 +21,7 @@ static PENDING_TRANSACTION: Mutex<Option<TransactionWrapper<NotPruned>>> = Mutex
 struct MonfluoJavaObserver {
     vm: JavaVM,
     cache: &'static crate::java::JniCache,
-    observer: Global<JObject<'static>>,
+    java_global_observer: Global<JObject<'static>>,
 }
 
 impl WalletSyncObserver for MonfluoJavaObserver {
@@ -34,7 +34,7 @@ impl WalletSyncObserver for MonfluoJavaObserver {
             crate::java::wallet_sync_observer_observe(
                 env,
                 self.cache,
-                self.observer.as_obj(),
+                self.java_global_observer.as_obj(),
                 &java_wallet_sync_state,
             );
             debug!("Java observer notified");
@@ -57,8 +57,7 @@ pub fn get_name<'local>(
         crate::RUNTIME.block_on(async {
             let handle = crate::java::get_handle(env, cache, &java_wallet);
             let wallet = crate::bridge::from_java_handle::<Wallet>(handle);
-            let name = wallet.name();
-            let java_name = name.map_or(JString::null(), |name| env.new_string(name).unwrap());
+            let java_name = create_new_string!(env, wallet.name());
 
             Ok::<JString, jni::errors::Error>(java_name)
         })
@@ -195,10 +194,7 @@ pub fn get_legacy_seed<'local>(
         let seed_offset_passphrase =
             crate::java::JavaStringHelper::from_jstring(env, &java_seed_offset_passphrase);
         let seed = wallet.legacy_seed(language, &seed_offset_passphrase.to_cow_str());
-        let seed = seed.to_string();
-        let java_mnemonic = env
-            .new_string(seed.as_str())
-            .expect("Failed to create java string for the legacy seed");
+        let java_mnemonic = create_new_string!(env, &seed.to_string());
         let java_language = crate::java::to_java_monero_seed_language(env, cache, language);
         Ok::<JObject, jni::errors::Error>(crate::java::new_monero_seed(
             env,
@@ -221,10 +217,7 @@ pub fn get_address<'local>(
         let handle = crate::java::get_handle(env, cache, &java_wallet);
         let wallet = crate::bridge::from_java_handle::<Wallet>(handle);
         let address = wallet.address(None).to_string();
-        Ok::<JString, jni::errors::Error>(
-            env.new_string(address)
-                .expect("Failed to create java string for the wallet address"),
-        )
+        Ok::<JString, jni::errors::Error>(create_new_string!(env, address))
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -256,7 +249,7 @@ pub fn sync<'local>(
 
     env.with_env(|env| {
         let vm = env.get_java_vm().expect("Failed to get Java VM");
-        let global_observer = env
+        let java_global_observer = env
             .new_global_ref(java_observer)
             .expect("Failed to make a global ref of a java observer");
         crate::RUNTIME.block_on(async {
@@ -269,7 +262,7 @@ pub fn sync<'local>(
             let monfluo_java_observer = MonfluoJavaObserver {
                 vm,
                 cache,
-                observer: global_observer,
+                java_global_observer,
             };
             let cancel = Notify::new();
             wallet.sync(daemon, monfluo_java_observer, &cancel).await;

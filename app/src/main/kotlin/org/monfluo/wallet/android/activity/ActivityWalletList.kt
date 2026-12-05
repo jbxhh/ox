@@ -21,6 +21,7 @@ import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.component.ActivityBase
 import org.monfluo.wallet.lib.Monfluo
+import org.monfluo.wallet.lib.data.WalletInfo
 import timber.log.Timber
 import kotlin.math.max
 
@@ -57,11 +58,11 @@ class ActivityWalletList : ActivityBase() {
                 object : AdapterWallet.AdapterWalletListener {
                     override fun onWalletSelected(
                         self: AdapterWallet,
-                        wallet: String,
+                        wallet: WalletInfo,
                     ) {
                         val passwordDialog =
                             DialogFragmentPassword(
-                                wallet,
+                                wallet.id,
                                 false,
                                 object : DialogFragmentPassword.Listener {
                                     override fun onCorrectPasswordSubmitted(
@@ -73,7 +74,8 @@ class ActivityWalletList : ActivityBase() {
                                         setResult(
                                             1,
                                             Intent().apply {
-                                                putExtra(Constants.EXTRA_WALLET_NAME, wallet)
+                                                putExtra(Constants.EXTRA_WALLET_ID, wallet.id)
+                                                putExtra(Constants.EXTRA_WALLET_NAME, wallet.name)
                                                 putExtra(Constants.EXTRA_WALLET_PASSWORD, password)
                                             },
                                         )
@@ -86,7 +88,7 @@ class ActivityWalletList : ActivityBase() {
 
                     override fun onWalletEdit(
                         self: AdapterWallet,
-                        wallet: String,
+                        wallet: WalletInfo,
                     ) {
                         if (WalletService.RUNNING.get()) {
                             Toast.makeText(this@ActivityWalletList, getText(R.string.toast_wallet_not_closed), Toast.LENGTH_SHORT).show()
@@ -94,7 +96,7 @@ class ActivityWalletList : ActivityBase() {
                         }
                         startActivity(
                             Intent(this@ActivityWalletList, ActivityWalletDetails::class.java).apply {
-                                putExtra(Constants.EXTRA_WALLET_NAME, wallet)
+                                putExtra(Constants.EXTRA_WALLET_ID, wallet.id)
                             },
                         )
                     }
@@ -110,7 +112,7 @@ class ActivityWalletList : ActivityBase() {
     override fun onResume() {
         super.onResume()
 
-        val wallets = findWallets()
+        val wallets = Monfluo.listWallets(Helper.getWalletRoot(this).toString())
         adapter.setWallets(wallets)
     }
 
@@ -137,6 +139,4 @@ class ActivityWalletList : ActivityBase() {
             startActivityToCreateWallet.launch(activityWalletCreateIntent)
         }
     }
-
-    private fun findWallets(): List<String> = Monfluo.listWallets(Helper.getWalletRoot(this).toString())
 }

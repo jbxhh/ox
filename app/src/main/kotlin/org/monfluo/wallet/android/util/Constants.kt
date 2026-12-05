@@ -34,6 +34,7 @@ object Constants {
     const val URI_ARG_AMOUNT = "tx_amount"
     const val URI_ARG_AMOUNT2 = "amount"
 
+    const val EXTRA_WALLET_ID = "wallet_id"
     const val EXTRA_WALLET_NAME = "wallet_name"
     const val EXTRA_WALLET_PASSWORD = "wallet_password"
     const val EXTRA_PREVENT_GOING_BACK = "prevent_going_back"

@@ -57,10 +57,10 @@ class ActivityStart : ActivityBase() {
             startActivityToOpenWallet.launch(Intent(this, ActivityWalletList::class.java))
         } else {
             Timber.d("${wallets.size} wallets found but multi-wallet mode is not enabled, asking for password to open a wallet")
-            val wallet = wallets.find { it == Constants.DEFAULT_WALLET_NAME } ?: wallets.first()
+            val wallet = wallets.find { it.name == Constants.DEFAULT_WALLET_NAME } ?: wallets.first()
             val passwordDialog =
                 DialogFragmentPassword(
-                    wallet,
+                    wallet.id,
                     true,
                     object : DialogFragmentPassword.Listener {
                         override fun onCorrectPasswordSubmitted(
@@ -68,7 +68,7 @@ class ActivityStart : ActivityBase() {
                             password: String,
                         ) {
                             self.dismiss()
-                            openWallet(wallet, password, viewModel.takeUriPayment())
+                            openWallet(wallet.id, password, viewModel.takeUriPayment())
                         }
                     },
                 )
@@ -78,14 +78,14 @@ class ActivityStart : ActivityBase() {
 
     private fun openWalletFromActivityResult(result: ActivityResult) {
         val data = result.data
-        val wallet = data?.getStringExtra(Constants.EXTRA_WALLET_NAME)
+        val walletId = data?.getStringExtra(Constants.EXTRA_WALLET_ID)
         val walletPassword = data?.getStringExtra(Constants.EXTRA_WALLET_PASSWORD)
-        Timber.i("Opening wallet \"$wallet\"")
-        openWallet(wallet, walletPassword, viewModel.takeUriPayment())
+        Timber.i("Opening wallet \"$walletId\"")
+        openWallet(walletId, walletPassword, viewModel.takeUriPayment())
     }
 
     private fun openWallet(
-        wallet: String?,
+        walletId: String?,
         walletPassword: String?,
         uriPaymentRaw: String?,
     ) {
@@ -100,13 +100,13 @@ class ActivityStart : ActivityBase() {
                 ) {
                     Timber.d("Wallet Service connected")
                     val walletService = (service as WalletService.WalletServiceBinder).service
-                    if (wallet == null || walletPassword == null) {
+                    if (walletId == null || walletPassword == null) {
                         Timber.e("Wallet path or password are null, not starting wallet")
                         walletService.closeWallet()
                         this@ActivityStart.recreate()
                         return
                     }
-                    walletService.openWallet(wallet, walletPassword)
+                    walletService.openWallet(walletId, walletPassword)
 
                     val activityHomeIntent = Intent(this@ActivityStart, ActivityHome::class.java)
 

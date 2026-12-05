@@ -6,7 +6,8 @@
     android:id="@+id/activity_contact_add_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/padding_big">
+    android:padding="@dimen/padding_big"
+    tools:context="org.monfluo.wallet.android.activity.ActivityContactAdd">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/header_layout_view"
