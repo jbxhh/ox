@@ -2,10 +2,18 @@ use std::{path::PathBuf, sync::Arc};
 
 use monfluo_oxide::wallet::Wallet;
 
+use crate::command::wallet::resolve_wallet_id;
 use crate::command::wallet::session::{Session, parse};
 
-pub async fn run(monfluo_directory: PathBuf, name: String, password: String, commands: Vec<String>) {
-    let wallet = match Wallet::open(monfluo_directory, &name, &password).await {
+pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, password: String, commands: Vec<String>) {
+    let id = match resolve_wallet_id(&monfluo_directory, &name, id.as_deref()).await {
+        Ok(id) => id,
+        Err(e) => {
+            println!("{e}");
+            return;
+        }
+    };
+    let wallet = match Wallet::open(monfluo_directory, &id, &password).await {
         Ok(wallet) => wallet,
         Err(e) => {
             println!("Failed to open wallet: {e}");

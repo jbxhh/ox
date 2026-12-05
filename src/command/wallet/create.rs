@@ -16,7 +16,7 @@ pub async fn run(monfluo_directory: PathBuf, network: Network, name: String, pas
         None => (None, monfluo_oxide::current_timestamp()),
     };
     match monfluo_oxide::wallet::Wallet::create(monfluo_directory, network, &name, &password, seed, seed_offset_passphrase.as_deref(), restore_height, birthday).await {
-        Ok(()) => println!("Wallet created"),
+        Ok(_) => println!("Wallet created"),
         Err(e) => println!("Failed to create wallet: {e}"),
     }
 }

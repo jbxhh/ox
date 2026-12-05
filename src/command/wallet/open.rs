@@ -3,10 +3,18 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 
 use monfluo_oxide::wallet::Wallet;
 
+use crate::command::wallet::resolve_wallet_id;
 use crate::command::wallet::session::{Session, parse};
 
-pub async fn run(monfluo_directory: PathBuf, name: String, password: String) {
-    match Wallet::open(monfluo_directory, &name, &password).await {
+pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, password: String) {
+    let id = match resolve_wallet_id(&monfluo_directory, &name, id.as_deref()).await {
+        Ok(id) => id,
+        Err(e) => {
+            println!("{e}");
+            return;
+        }
+    };
+    match Wallet::open(monfluo_directory, &id, &password).await {
         Ok(wallet) => {
             println!("Wallet opened");
             run_interactive(Arc::new(wallet)).await;
@@ -42,7 +50,7 @@ async fn run_interactive(wallet: Arc<Wallet>) {
 
 // returns None on EOF, so that piping commands into the CLI terminates the session
 async fn read_input<R: AsyncBufReadExt + Unpin>(wallet: &Wallet, stdin: &mut R) -> Option<String> {
-    print!("[Monero Wallet '{}'] > ", wallet.name().unwrap_or("???"));
+    print!("[Monero Wallet '{}'] > ", wallet.name());
     std::io::stdout().flush().ok()?;
     let mut input = String::new();
     match stdin.read_line(&mut input).await {

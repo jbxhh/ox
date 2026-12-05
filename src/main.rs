@@ -93,9 +93,15 @@ enum WalletCommands {
         name: String,
     },
     /// Delets walet
-    Delete { name: String },
+    Delete {
+        #[arg(long)]
+        id: Option<String>,
+        name: String,
+    },
     /// Prints wallet information
     Print {
+        #[arg(long)]
+        id: Option<String>,
         #[arg(long)]
         password: Option<String>,
         name: String,
@@ -103,11 +109,15 @@ enum WalletCommands {
     /// Open wallet in TUI
     Open {
         #[arg(long)]
+        id: Option<String>,
+        #[arg(long)]
         password: Option<String>,
         name: String,
     },
     /// Execute commands on wallet
     Execute {
+        #[arg(long)]
+        id: Option<String>,
         #[arg(long)]
         password: Option<String>,
         name: String,
@@ -115,7 +125,11 @@ enum WalletCommands {
         commands: Vec<String>,
     },
     /// Start RPC server for wallet
-    Start { name: String },
+    Start {
+        #[arg(long)]
+        id: Option<String>,
+        name: String,
+    },
 }
 
 pub fn main() {
@@ -187,42 +201,47 @@ pub fn main() {
         }
         Commands::Wallet {
             command: WalletCommands::Delete {
+                id,
                 name,
             },
         } => {
-            RUNTIME.block_on(command::wallet::delete::run(monfluo_directory, name));
+            RUNTIME.block_on(command::wallet::delete::run(monfluo_directory, name, id));
         }
         Commands::Wallet {
             command: WalletCommands::Print {
+                id,
                 password,
                 name,
             },
         } => {
-            RUNTIME.block_on(command::wallet::print::run(monfluo_directory, name, password.unwrap_or_default()));
+            RUNTIME.block_on(command::wallet::print::run(monfluo_directory, name, id, password.unwrap_or_default()));
         }
         Commands::Wallet {
             command: WalletCommands::Open {
+                id,
                 password,
                 name,
             },
         } => {
-            RUNTIME.block_on(command::wallet::open::run(monfluo_directory, name, password.unwrap_or_default()));
+            RUNTIME.block_on(command::wallet::open::run(monfluo_directory, name, id, password.unwrap_or_default()));
         }
         Commands::Wallet {
             command: WalletCommands::Execute {
+                id,
                 password,
                 name,
                 commands,
             },
         } => {
-            RUNTIME.block_on(command::wallet::execute::run(monfluo_directory, name, password.unwrap_or_default(), commands));
+            RUNTIME.block_on(command::wallet::execute::run(monfluo_directory, name, id, password.unwrap_or_default(), commands));
         }
         Commands::Wallet {
             command: WalletCommands::Start {
+                id,
                 name,
             },
         } => {
-            RUNTIME.block_on(command::wallet::start::run(monfluo_directory, name));
+            RUNTIME.block_on(command::wallet::start::run(monfluo_directory, name, id));
         }
     }
 }

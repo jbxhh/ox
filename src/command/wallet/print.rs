@@ -2,9 +2,20 @@ use std::path::PathBuf;
 
 use monfluo_oxide::{monero_wallet::address::SubaddressIndex, util::HexFormatted};
 
-pub async fn run(monfluo_directory: PathBuf, name: String, password: String) {
-    match monfluo_oxide::wallet::Wallet::open(monfluo_directory, &name, &password).await {
+use crate::command::wallet::resolve_wallet_id;
+
+pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, password: String) {
+    let id = match resolve_wallet_id(&monfluo_directory, &name, id.as_deref()).await {
+        Ok(id) => id,
+        Err(e) => {
+            println!("{e}");
+            return;
+        }
+    };
+    match monfluo_oxide::wallet::Wallet::open(monfluo_directory, &id, &password).await {
         Ok(wallet) => {
+            println!("Wallet id: {}", wallet.id());
+            println!("Wallet name: {}", wallet.name());
             println!("Private spend key: {}", HexFormatted::borrowed(&*wallet.spend_key()));
             println!("Private view key: {}", HexFormatted::borrowed(&*wallet.view_key()));
             println!("First address: {}", wallet.address(None));

@@ -13,7 +13,7 @@ pub async fn run(monfluo_directory: PathBuf) {
         println!("No wallets found");
     } else {
         for (i, wallet) in wallets.into_iter().enumerate() {
-            println!("#{}: {}", i + 1, wallet);
+            println!("#{}: {} ({})", i + 1, wallet.name, wallet.id);
         }
     }
 }
