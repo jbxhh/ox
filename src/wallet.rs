@@ -1,5 +1,6 @@
 mod atomic_fs;
 mod encryption;
+mod index;
 mod io;
 mod scan;
 mod secrets;
@@ -19,10 +20,12 @@ use tokio::sync::Notify;
 use tokio::sync::RwLock;
 use tokio::sync::RwLockReadGuard;
 use tokio::sync::RwLockWriteGuard;
-use tracing::{debug, warn};
+use tracing::{debug, error, warn};
 
 use crate::MoneroBytes;
 use crate::transport::MonfluoTransport;
+use crate::util::HexFormatted;
+use crate::wallet::index::WalletIndex;
 use crate::wallet::scan::create_scanner;
 use crate::wallet::scan::process_scan_result;
 use crate::wallet::scan::process_transaction;
@@ -54,6 +57,7 @@ use std::sync::Arc;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 const WALLETS_DIRECTORY_FILE_NAME: &str = "wallets";
+const WALLET_INDEX_FILE_NAME: &str = "index.json";
 const WALLET_SECRETS_FILE_NAME: &str = "secrets.bin";
 const WALLET_DATA_FILE_NAME: &str = "data.bin";
 
@@ -62,13 +66,23 @@ pub type Daemon = Arc<MoneroDaemon<MonfluoTransport>>;
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct Wallet {
     #[zeroize(skip)]
+    id: String,
+    #[zeroize(skip)]
     path: PathBuf,
+    #[zeroize(skip)]
+    index: WalletIndex,
     password: Zeroizing<String>,
     secrets: WalletSecrets,
     #[zeroize(skip)]
     state: RwLock<WalletState>,
     #[zeroize(skip)]
     store_lock: Mutex<()>,
+}
+
+#[derive(Debug, Clone)]
+pub struct WalletInfo {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -91,10 +105,10 @@ pub enum WalletError {
     WalletIo(#[from] crate::wallet::io::WalletIoError),
     #[error("Encryption: {0}")]
     Encryption(#[from] crate::wallet::encryption::EncryptionError),
-    #[error("Bad wallet name: {0}")]
-    BadWalletName(String),
-    #[error("Wallet '{0}' already exists")]
-    WalletAlreadyExists(String),
+    #[error("Bad wallet id: {0}")]
+    BadWalletId(String),
+    #[error("Wallet index: {0}")]
+    Index(#[from] crate::wallet::index::Error),
     #[error("Encrypted polyseeds are not supported")]
     EncryptedPolyseed,
     #[error("Bad spend key")]
@@ -164,7 +178,7 @@ impl SendSnapshot {
 }
 
 impl Wallet {
-    pub async fn create<P: AsRef<Path>>(monfluo_directory: P, network: Network, wallet_name: &str, password: &str, seed: Seed, seed_offset_passphrase: Option<&str>, restore_height: Option<u32>, birthday: u64) -> Result<(), WalletError> {
+    pub async fn create<P: AsRef<Path>>(monfluo_directory: P, network: Network, name: &str, password: &str, seed: Seed, seed_offset_passphrase: Option<&str>, restore_height: Option<u32>, birthday: u64) -> Result<String, WalletError> {
         let mut key = seed.key();
         if let Some(seed_offset_passphrase) = seed_offset_passphrase
             && !seed_offset_passphrase.is_empty()
@@ -192,18 +206,18 @@ impl Wallet {
         let secrets = WalletSecrets::new(spend_key, view_key, network, restore_height, birthday, Some(seed));
         let state = WalletState::new();
         let wallets_directory = Self::get_wallets_directory(monfluo_directory.as_ref());
-        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_name)?;
+        let wallet_id = Self::generate_id().await;
+        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory.as_ref(), &wallet_id)?;
         tokio::fs::create_dir_all(&wallets_directory).await?;
-        match tokio::fs::create_dir(&wallet_dir_path).await {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(WalletError::WalletAlreadyExists(wallet_name.to_owned())),
-            Err(e) => return Err(e.into()),
-        }
+        tokio::fs::create_dir(&wallet_dir_path).await?;
+        let index_file_path = wallet_dir_path.join(WALLET_INDEX_FILE_NAME);
         let secrets_file_path = wallet_dir_path.join(WALLET_SECRETS_FILE_NAME);
         let state_file_path = wallet_dir_path.join(WALLET_DATA_FILE_NAME);
+        let index = WalletIndex::new(name.to_owned()).to_bytes()?;
         let secrets = secrets.to_bytes(password)?;
         let state = state.to_bytes(password)?;
         let write_wallet_files = async {
+            crate::wallet::io::write(&index_file_path, &index).await?;
             crate::wallet::io::write(&secrets_file_path, &secrets).await?;
             crate::wallet::io::write(&state_file_path, &state).await?;
             Ok::<(), WalletError>(())
@@ -212,20 +226,25 @@ impl Wallet {
             let _ = tokio::fs::remove_dir_all(&wallet_dir_path).await;
             return Err(e);
         }
-        Ok(())
+        Ok(wallet_id)
     }
 
-    pub async fn open<P: AsRef<Path>>(monfluo_directory: P, wallet_name: &str, password: &str) -> Result<Self, WalletError> {
-        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_name)?;
+    pub async fn open<P: AsRef<Path>>(monfluo_directory: P, wallet_id: &str, password: &str) -> Result<Self, WalletError> {
+        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_id)?;
+        let index_file_path = wallet_dir_path.join(WALLET_INDEX_FILE_NAME);
         let secrets_file_path = wallet_dir_path.join(WALLET_SECRETS_FILE_NAME);
         let state_file_path = wallet_dir_path.join(WALLET_DATA_FILE_NAME);
+        let index_bytes = crate::wallet::io::read(&index_file_path).await?;
+        let index = WalletIndex::from_bytes(&index_bytes)?;
         let secrets_bytes = crate::wallet::io::read(&secrets_file_path).await?;
         let secrets = WalletSecrets::from_bytes(&secrets_bytes, password)?;
         let state_bytes = crate::wallet::io::read(&state_file_path).await?;
         let state = RwLock::new(WalletState::from_bytes(&state_bytes, password)?);
 
         Ok(Self {
+            id: wallet_id.to_owned(),
             path: wallet_dir_path,
+            index,
             password: Zeroizing::new(password.to_owned()),
             secrets,
             state,
@@ -233,7 +252,7 @@ impl Wallet {
         })
     }
 
-    pub async fn list<P: AsRef<Path>>(monfluo_directory: P) -> Result<Vec<String>, WalletError> {
+    pub async fn list<P: AsRef<Path>>(monfluo_directory: P) -> Result<Vec<WalletInfo>, WalletError> {
         let wallets_directory = Self::get_wallets_directory(monfluo_directory);
 
         let mut directories = match tokio::fs::read_dir(wallets_directory).await {
@@ -250,9 +269,30 @@ impl Wallet {
         loop {
             match directories.next_entry().await {
                 Ok(Some(wallet_directory)) => {
-                    if let Some(wallet) = wallet_directory.file_name().to_str() {
-                        wallets.push(wallet.to_owned());
-                    }
+                    let file_name = wallet_directory.file_name();
+                    let Some(id) = file_name.to_str() else {
+                        error!("Skipping a wallet with a non-utf8 directory name: {:?}", wallet_directory.path());
+                        continue;
+                    };
+                    let index_file_path = wallet_directory.path().join(WALLET_INDEX_FILE_NAME);
+                    let index_bytes = match crate::wallet::io::read(&index_file_path).await {
+                        Ok(index_bytes) => index_bytes,
+                        Err(e) => {
+                            error!("Skipping wallet '{id}': {e}");
+                            continue;
+                        }
+                    };
+                    let index = match WalletIndex::from_bytes(&index_bytes) {
+                        Ok(index) => index,
+                        Err(e) => {
+                            error!("Skipping wallet '{id}': {e}");
+                            continue;
+                        }
+                    };
+                    wallets.push(WalletInfo {
+                        id: id.to_owned(),
+                        name: index.name().to_owned(),
+                    });
                 }
                 Ok(None) => break,
                 Err(e) => {
@@ -261,11 +301,12 @@ impl Wallet {
             }
         }
 
+        wallets.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
         Ok(wallets)
     }
 
-    pub async fn delete<P: AsRef<Path>>(monfluo_directory: P, wallet_name: &str) -> Result<bool, WalletError> {
-        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_name)?;
+    pub async fn delete<P: AsRef<Path>>(monfluo_directory: P, wallet_id: &str) -> Result<bool, WalletError> {
+        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_id)?;
         match tokio::fs::remove_dir_all(wallet_dir_path).await {
             Ok(()) => Ok(true),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
@@ -273,10 +314,13 @@ impl Wallet {
         }
     }
 
-    pub async fn rename<P: AsRef<Path>>(monfluo_directory: P, wallet_name: &str, new_name: &str) -> Result<(), WalletError> {
-        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory.as_ref(), wallet_name)?;
-        let new_wallet_dir_path = Self::get_wallet_directory(monfluo_directory, new_name)?;
-        tokio::fs::rename(wallet_dir_path, new_wallet_dir_path).await?;
+    pub async fn rename<P: AsRef<Path>>(monfluo_directory: P, wallet_id: &str, new_name: &str) -> Result<(), WalletError> {
+        let wallet_dir_path = Self::get_wallet_directory(monfluo_directory, wallet_id)?;
+        let index_file_path = wallet_dir_path.join(WALLET_INDEX_FILE_NAME);
+        let index_bytes = crate::wallet::io::read(&index_file_path).await?;
+        let mut index = WalletIndex::from_bytes(&index_bytes)?;
+        index.set_name(new_name.to_owned());
+        crate::wallet::io::write(&index_file_path, &index.to_bytes()?).await?;
         Ok(())
     }
 
@@ -288,10 +332,12 @@ impl Wallet {
         Ok(())
     }
 
-    pub fn name(&self) -> Option<&str> {
-        self.path
-            .file_name()
-            .and_then(|file_name| file_name.to_str())
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn name(&self) -> &str {
+        self.index.name()
     }
 
     pub async fn sync<O: sync::WalletSyncObserver>(&self, daemon: Daemon, observer: O, cancel: &Notify) {
@@ -546,12 +592,18 @@ impl Wallet {
         monfluo_directory.as_ref().join(WALLETS_DIRECTORY_FILE_NAME)
     }
 
-    pub fn get_wallet_directory<P: AsRef<Path>>(monfluo_directory: P, wallet_name: &str) -> Result<PathBuf, WalletError> {
-        let wallet_name_path = PathBuf::from(wallet_name);
-        if wallet_name_path.is_absolute() || wallet_name_path.parent() != Some(Path::new("")) {
-            return Err(WalletError::BadWalletName(wallet_name.to_owned()));
+    pub fn get_wallet_directory<P: AsRef<Path>>(monfluo_directory: P, wallet_id: &str) -> Result<PathBuf, WalletError> {
+        let wallet_id_path = PathBuf::from(wallet_id);
+        if wallet_id_path.is_absolute() || wallet_id_path.parent() != Some(Path::new("")) {
+            return Err(WalletError::BadWalletId(wallet_id.to_owned()));
         }
-        Ok(Self::get_wallets_directory(monfluo_directory).join(wallet_name_path))
+        Ok(Self::get_wallets_directory(monfluo_directory).join(wallet_id_path))
+    }
+
+    async fn generate_id() -> String {
+        let mut bytes = [0; 16];
+        crate::get_rng_mut().await.fill_bytes(&mut bytes);
+        HexFormatted::borrowed(&bytes).to_string()
     }
 
     fn view_pair(&self) -> ViewPair {
@@ -582,15 +634,15 @@ mod tests {
     }
 
     #[test]
-    fn get_wallet_directory_with_absolute_wallet_name() {
+    fn get_wallet_directory_with_absolute_wallet_id() {
         let result = Wallet::get_wallet_directory("/monfluo/wallets/dir/", "/my-wallet");
-        assert!(matches!(result, Err(WalletError::BadWalletName(wallet_name)) if wallet_name == "/my-wallet"));
+        assert!(matches!(result, Err(WalletError::BadWalletId(wallet_id)) if wallet_id == "/my-wallet"));
     }
 
     #[test]
-    fn get_wallet_directory_with_slash_in_wallet_name() {
+    fn get_wallet_directory_with_slash_in_wallet_id() {
         let result = Wallet::get_wallet_directory("/monfluo/wallets/dir/", "my-dir/my-wallet");
-        assert!(matches!(result, Err(WalletError::BadWalletName(wallet_name)) if wallet_name == "my-dir/my-wallet"));
+        assert!(matches!(result, Err(WalletError::BadWalletId(wallet_id)) if wallet_id == "my-dir/my-wallet"));
     }
 
     #[tokio::test]
@@ -598,10 +650,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         assert_eq!(seed.key(), wallet.spend_key())
@@ -612,10 +664,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Polyseed(crate::generate_polyseed(monero_wallet_util::seed::polyseed::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         // polyseed keys are a raw PBKDF2 output, so the wallet stores their reduced form (as Monero does)
@@ -625,57 +677,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn creating_a_wallet_with_an_existing_name_fails() {
-        const WALLET_NAME: &str = "Monero Wallet";
-        let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
-        let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
-            .await
-            .expect("Failed to create the wallet");
-
-        let other_seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        let create_result = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", other_seed, None, None, 1780000000000).await;
-        assert!(matches!(create_result, Err(WalletError::WalletAlreadyExists(name)) if name == WALLET_NAME));
-
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
-            .await
-            .expect("Failed to open the wallet");
-        assert_eq!(seed.key(), wallet.spend_key())
-    }
-
-    #[tokio::test]
     async fn rename_wallet() {
         const WALLET_NAME: &str = "Monero Wallet";
         const NEW_WALLET_NAME: &str = "Renamed Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
             .await
             .unwrap();
-        Wallet::rename(monfluo_directory.path(), WALLET_NAME, NEW_WALLET_NAME)
+        Wallet::rename(monfluo_directory.path(), &wallet_id, NEW_WALLET_NAME)
             .await
             .unwrap();
-        assert_eq!(Wallet::list(monfluo_directory.path()).await.unwrap(), vec![NEW_WALLET_NAME.to_owned()]);
-        let wallet = Wallet::open(monfluo_directory.path(), NEW_WALLET_NAME, "")
+        let wallets = Wallet::list(monfluo_directory.path()).await.unwrap();
+        assert_eq!(wallets.len(), 1);
+        assert_eq!(wallets[0].id, wallet_id);
+        assert_eq!(wallets[0].name, NEW_WALLET_NAME);
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         assert_eq!(seed.key(), wallet.spend_key())
-    }
-
-    #[tokio::test]
-    async fn rename_wallet_to_existing_wallet_fails() {
-        const WALLET_NAME: &str = "Monero Wallet";
-        const OTHER_WALLET_NAME: &str = "Other Wallet";
-        let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
-        let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
-            .await
-            .unwrap();
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, OTHER_WALLET_NAME, "", seed, None, None, 1780000000000)
-            .await
-            .unwrap();
-        let rename_result = Wallet::rename(monfluo_directory.path(), WALLET_NAME, OTHER_WALLET_NAME).await;
-        assert!(rename_result.is_err())
     }
 
     #[tokio::test]
@@ -683,10 +703,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Polyseed(crate::generate_polyseed(monero_wallet_util::seed::polyseed::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), None, None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         let stored = wallet.seed_view().expect("Failed to get the stored seed");
@@ -715,10 +735,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Polyseed(crate::generate_polyseed(monero_wallet_util::seed::polyseed::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         let legacy_seed = wallet.legacy_seed(monero_wallet_util::seed::original::Language::English, "");
@@ -734,10 +754,10 @@ mod tests {
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
 
         // Restoring with an offset stores a key derived from the offset seed
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), Some(SEED_OFFSET_PASSPHRASE), None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), Some(SEED_OFFSET_PASSPHRASE), None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         let expected_spend_key = crate::crypto::remove_seed_offset(&seed.key(), SEED_OFFSET_PASSPHRASE);
@@ -758,10 +778,10 @@ mod tests {
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
 
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), Some(""), None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed.clone(), Some(""), None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         assert_eq!(seed.key(), wallet.spend_key());
@@ -772,10 +792,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, Some(1234), 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, Some(1234), 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
 
@@ -794,9 +814,8 @@ mod tests {
 
     #[tokio::test]
     async fn open_nonexisting_wallet_returns_io_error() {
-        const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
-        let wallet_result = Wallet::open(monfluo_directory.path(), WALLET_NAME, "").await;
+        let wallet_result = Wallet::open(monfluo_directory.path(), "my-wallet", "").await;
         assert!(matches!(wallet_result, Err(WalletError::WalletIo(WalletIoError::Io(e))) if e.kind() == std::io::ErrorKind::NotFound));
     }
 
@@ -804,10 +823,10 @@ mod tests {
         const WALLET_NAME: &str = "Monero Wallet";
         let monfluo_directory = tempfile::tempdir().expect("Failed to create tempdir");
         let seed = monero_wallet_util::seed::Seed::Original(crate::generate_seed(monero_wallet_util::seed::original::Language::English).await);
-        Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, None, 1780000000000)
+        let wallet_id = Wallet::create(monfluo_directory.path(), Network::Stagenet, WALLET_NAME, "", seed, None, None, 1780000000000)
             .await
             .unwrap();
-        let wallet = Wallet::open(monfluo_directory.path(), WALLET_NAME, "")
+        let wallet = Wallet::open(monfluo_directory.path(), &wallet_id, "")
             .await
             .unwrap();
         (monfluo_directory, wallet)
