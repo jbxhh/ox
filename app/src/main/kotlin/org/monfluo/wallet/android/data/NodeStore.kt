@@ -92,7 +92,10 @@ object NodeStore {
         if (document != null) {
             return document
         }
-        val seeded = Document(DefaultNode.defaultNodes().associateBy { it.id }, emptyMap())
+        val nodes = DefaultNode.defaultNodes().associateBy { it.id }
+        val mainnetNode = nodes.values.filter { it.network == Network.Mainnet }.firstOrNull()
+        val selected = mainnetNode?.let { mapOf(Network.Mainnet to it.id) } ?: emptyMap()
+        val seeded = Document(nodes, selected)
         store(context, seeded)
         return seeded
     }
