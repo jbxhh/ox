@@ -318,6 +318,7 @@ pub fn create_and_sign_transaction<'local>(
     java_account_index: jint,
     java_payments: JObject<'local>,
     java_fee_priority: JObject<'local>,
+    java_enote_filter: JObject<'local>,
 ) -> JObject<'local> {
     let cache = crate::java::get_cache();
 
@@ -334,8 +335,9 @@ pub fn create_and_sign_transaction<'local>(
                 .collect::<Vec<_>>();
             let account_index = java_account_index as u32;
             let fee_priority = crate::java::from_java_fee_priority(env, cache, &java_fee_priority);
+            let enote_filter = crate::java::from_java_enote_filter(env, cache, &java_enote_filter);
             let (transaction, outgoing_transfer) = wallet
-                .create_transaction(daemon, account_index, payments, fee_priority)
+                .create_transaction(daemon, account_index, payments, fee_priority, &enote_filter)
                 .await
                 .expect("Failed to create transaction");
             let transaction = wallet
@@ -373,6 +375,7 @@ pub fn create_and_sign_sweep_transaction<'local>(
     java_account_index: jint,
     java_address: JObject<'local>,
     java_fee_priority: JObject<'local>,
+    java_enote_filter: JObject<'local>,
 ) -> JObject<'local> {
     let cache = crate::java::get_cache();
 
@@ -386,8 +389,15 @@ pub fn create_and_sign_sweep_transaction<'local>(
             let address = crate::java::from_java_address(env, cache, &java_address);
             let account_index = java_account_index as u32;
             let fee_priority = crate::java::from_java_fee_priority(env, cache, &java_fee_priority);
+            let enote_filter = crate::java::from_java_enote_filter(env, cache, &java_enote_filter);
             let (transaction, outgoing_transfer) = wallet
-                .create_sweep_transaction(daemon, account_index, address, fee_priority)
+                .create_sweep_transaction(
+                    daemon,
+                    account_index,
+                    address,
+                    fee_priority,
+                    &enote_filter,
+                )
                 .await
                 .expect("Failed to create sweep transaction");
             let transaction = wallet

@@ -23,43 +23,44 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.model.Enote
+import org.monfluo.wallet.android.model.EnoteViewEnriched
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
+import org.monfluo.wallet.lib.data.EnoteId
 import java.text.NumberFormat
 
 class AdapterEnote(
-    private var enotes: List<Enote>,
+    private var enotes: List<EnoteViewEnriched>,
     private val streetMode: Boolean,
     private val listener: AdapterEnoteListener,
 ) : RecyclerView.Adapter<AdapterEnote.ViewHolder>() {
-    private val selectedEnotes: MutableMap<Long, Enote> = HashMap()
+    private val selectedEnotes: MutableMap<EnoteId, EnoteViewEnriched> = HashMap()
     private var editing = false
 
-    fun submitList(enotes: List<Enote>) {
+    fun submitList(enotes: List<EnoteViewEnriched>) {
         if (this.enotes != enotes) {
             this.enotes = enotes
             notifyDataSetChanged()
         }
     }
 
-    fun getSelectedEnotes(): Map<Long, Enote> = selectedEnotes
+    fun getSelectedEnotes(): Map<EnoteId, EnoteViewEnriched> = selectedEnotes
 
-    fun deselectEnote(enote: Enote) {
-        selectedEnotes.remove(enote.idx)
+    fun deselectEnote(enote: EnoteViewEnriched) {
+        selectedEnotes.remove(enote.id)
         if (selectedEnotes.isEmpty()) {
             editing = false
         }
         notifyDataSetChanged()
     }
 
-    fun selectEnote(enote: Enote) {
+    fun selectEnote(enote: EnoteViewEnriched) {
         editing = true
-        selectedEnotes[enote.idx] = enote
+        selectedEnotes[enote.id] = enote
         notifyDataSetChanged()
     }
 
-    operator fun contains(enote: Enote): Boolean = selectedEnotes.containsKey(enote.idx)
+    operator fun contains(enote: EnoteViewEnriched): Boolean = selectedEnotes.containsKey(enote.id)
 
     override fun onCreateViewHolder(
         viewGroup: ViewGroup,
@@ -76,14 +77,14 @@ class AdapterEnote(
         viewHolder: ViewHolder,
         position: Int,
     ) {
-        val tx = enotes[position]
-        viewHolder.bind(editing, tx, selectedEnotes)
+        val enote = enotes[position]
+        viewHolder.bind(editing, enote, selectedEnotes)
     }
 
     override fun getItemCount(): Int = enotes.size
 
     interface AdapterEnoteListener {
-        fun onEnoteSelected(enote: Enote)
+        fun onEnoteSelected(enote: EnoteViewEnriched)
     }
 
     class ViewHolder(
@@ -93,7 +94,7 @@ class AdapterEnote(
     ) : RecyclerView.ViewHolder(view),
         View.OnClickListener,
         OnLongClickListener {
-        private var enote: Enote? = null
+        private var enote: EnoteViewEnriched? = null
         private var editing = false
 
         init {
@@ -103,12 +104,12 @@ class AdapterEnote(
 
         fun bind(
             editing: Boolean,
-            enote: Enote,
-            selectedEnotes: Map<Long, Enote>,
+            enote: EnoteViewEnriched,
+            selectedEnotes: Map<EnoteId, EnoteViewEnriched>,
         ) {
             this.editing = editing
             this.enote = enote
-            val selected = selectedEnotes.containsKey(enote.idx)
+            val selected = selectedEnotes.containsKey(enote.id)
             val pubKeyTextView = itemView.findViewById<TextView>(R.id.enote_public_key_textview)
             val amountTextView = itemView.findViewById<TextView>(R.id.enote_amount_textview)
             val addressTextView = itemView.findViewById<TextView>(R.id.enote_address_textview)
@@ -116,8 +117,8 @@ class AdapterEnote(
             val outpointTextView = itemView.findViewById<TextView>(R.id.enote_coin_textview)
             val balanceString = TextHelper.getDisplayAmount(enote.amount, MoneroUnit.MONERO, streetMode)
             amountTextView.text = itemView.resources.getString(R.string.tx_amount_no_prefix, balanceString)
-            pubKeyTextView.text = enote.pubKey
-            addressTextView.text = TextHelper.formatAddress(enote.address!!)
+            pubKeyTextView.text = enote.publicKey
+            addressTextView.text = TextHelper.formatAddress(enote.address)
             globalIdxTextView.text =
                 itemView.resources.getString(
                     R.string.global_index_text,
@@ -126,7 +127,7 @@ class AdapterEnote(
             outpointTextView.text =
                 itemView.resources.getString(
                     R.string.outpoint_text,
-                    enote.hash + ":" + enote.localOutputIndex,
+                    "${enote.id.transactionHash}:${enote.id.outputIndex}",
                 )
             if (selected) {
                 itemView.backgroundTintList =

@@ -21,6 +21,7 @@ import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterTransactionInfo
 import org.monfluo.wallet.android.livedata.combineLiveDatas
 import org.monfluo.wallet.android.model.MoneroUnit
+import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
@@ -29,7 +30,6 @@ import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.android.util.component.ActivityMonero
 import org.monfluo.wallet.lib.data.Balance
-import org.monfluo.wallet.lib.data.TransactionView
 import timber.log.Timber
 import kotlin.math.max
 
@@ -60,7 +60,7 @@ class ActivityHome : ActivityMonero() {
     private val transactionInfoAdapter: AdapterTransactionInfo =
         AdapterTransactionInfo(
             object : AdapterTransactionInfo.Listener {
-                override fun onClickTransaction(transaction: TransactionView) {
+                override fun onClickTransaction(transaction: TransactionViewEnriched) {
                     val intent = Intent(this@ActivityHome, ActivityTransactionDetails::class.java)
                     intent.putExtra(Constants.EXTRA_TRANSACTION_ID, transaction.transactionHash.toString())
                     startActivity(intent)
@@ -314,7 +314,7 @@ internal class ActivityHomeViewModel : ViewModel() {
     val streetMode: MutableLiveData<Boolean> = MutableLiveData(false)
 
     val cardData: MutableLiveData<WalletCardData?> = MutableLiveData(null)
-    val transactions = MutableLiveData<List<TransactionView>?>(null)
+    val transactions = MutableLiveData<List<TransactionViewEnriched>?>(null)
 
     val walletCardInfo =
         combineLiveDatas(

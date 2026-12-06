@@ -8,16 +8,16 @@ import android.widget.RadioButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
+import org.monfluo.wallet.android.model.AccountViewEnriched
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
-import org.monfluo.wallet.lib.data.AccountView
 
 class AdapterAccount(
-    private var accounts: List<AccountView>,
+    private var accounts: List<AccountViewEnriched>,
     private var selectedAccountIndex: Int,
     private val listener: Listener,
 ) : RecyclerView.Adapter<AdapterAccount.ViewHolder>() {
-    fun setAccounts(accounts: List<AccountView>) {
+    fun setAccounts(accounts: List<AccountViewEnriched>) {
         if (this.accounts != accounts) {
             this.accounts = accounts
             notifyDataSetChanged()
@@ -52,12 +52,12 @@ class AdapterAccount(
     interface Listener {
         fun onAccountSelected(
             self: AdapterAccount,
-            account: AccountView,
+            account: AccountViewEnriched,
         )
 
         fun onAccountEditClicked(
             self: AdapterAccount,
-            account: AccountView,
+            account: AccountViewEnriched,
         )
     }
 
@@ -73,7 +73,7 @@ class AdapterAccount(
         private val editAccountImageView: ImageView = itemView.findViewById(R.id.edit_account_imagebutton)
 
         fun bind(
-            account: AccountView,
+            account: AccountViewEnriched,
             isSelected: Boolean,
         ) {
             accountRadioButton.setChecked(isSelected)

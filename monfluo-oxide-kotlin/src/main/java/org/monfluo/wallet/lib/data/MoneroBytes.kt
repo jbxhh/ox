@@ -5,6 +5,11 @@ package org.monfluo.wallet.lib.data
 data class MoneroBytes(
     val hash: ByteArray,
 ) {
+    companion object {
+        const val SIZE = 32
+        const val HEX_LENGTH = SIZE * 2
+    }
+
     override fun toString(): String = hash.toHexString()
 
     override fun equals(other: Any?): Boolean {

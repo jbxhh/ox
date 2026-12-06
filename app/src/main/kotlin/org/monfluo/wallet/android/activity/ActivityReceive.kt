@@ -17,14 +17,14 @@ import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterAddress
 import org.monfluo.wallet.android.adapter.AdapterAddress.AdapterAddressListener
+import org.monfluo.wallet.android.model.AddressViewEnriched
+import org.monfluo.wallet.android.model.WalletViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper.clipBoardCopy
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
-import org.monfluo.wallet.lib.data.AddressView
-import org.monfluo.wallet.lib.data.WalletView
 import kotlin.math.max
 
 class ActivityReceive : ActivityMonero() {
@@ -103,15 +103,15 @@ class ActivityReceive : ActivityMonero() {
 
         val adapterAddressListener =
             object : AdapterAddressListener {
-                override fun onAddressSelected(address: AddressView) {
+                override fun onAddressSelected(address: AddressViewEnriched) {
                     viewModel.selectAddress(address.addressIndex)
                 }
 
-                override fun onAddressEditLabel(address: AddressView) {
+                override fun onAddressEditLabel(address: AddressViewEnriched) {
                     editAddressLabel(address)
                 }
 
-                override fun onAddressCopy(address: AddressView) {
+                override fun onAddressCopy(address: AddressViewEnriched) {
                     clipBoardCopy(this@ActivityReceive, "monero address", address.value)
                 }
             }
@@ -123,7 +123,7 @@ class ActivityReceive : ActivityMonero() {
         viewModel.addressIndex.observe(this) { addressIndex ->
             adapter.submitSelectedAddressIndex(addressIndex)
         }
-        viewModel.addresses.observe(this) { addresses: List<AddressView>? ->
+        viewModel.addresses.observe(this) { addresses: List<AddressViewEnriched>? ->
             adapter.submitAddresses((addresses ?: emptyList()).reversed())
         }
     }
@@ -161,7 +161,7 @@ class ActivityReceive : ActivityMonero() {
         }
     }
 
-    private fun editAddressLabel(address: AddressView) {
+    private fun editAddressLabel(address: AddressViewEnriched) {
         startActivity(
             Intent(this, ActivityAddressDetails::class.java).apply {
                 putExtra(Constants.EXTRA_ACCOUNT_INDEX, address.accountIndex)
@@ -176,10 +176,10 @@ class ReceiveViewModel : ViewModel() {
 
     val multiAccountMode: MutableLiveData<Boolean> = MutableLiveData(false)
     val addressIndex: MutableLiveData<Int?> = MutableLiveData(null)
-    val addresses: MutableLiveData<List<AddressView>> = MutableLiveData(null)
+    val addresses: MutableLiveData<List<AddressViewEnriched>> = MutableLiveData(null)
 
     fun refreshAddresses(
-        walletView: WalletView,
+        walletView: WalletViewEnriched,
         accountIndex: Int,
     ) {
         val addresses = walletView.accounts.getOrNull(accountIndex)?.addresses ?: emptyList()

@@ -1,6 +1,7 @@
 package org.monfluo.wallet.lib.wallet
 
 import org.monfluo.wallet.lib.data.Address
+import org.monfluo.wallet.lib.data.EnoteFilter
 import org.monfluo.wallet.lib.data.FeePriority
 import org.monfluo.wallet.lib.data.MoneroBytes
 import org.monfluo.wallet.lib.data.Network
@@ -56,6 +57,7 @@ class Wallet(
         accountIndex: Int,
         payments: List<Payment>,
         feePriority: FeePriority,
+        enoteFilter: EnoteFilter,
     ): TransactionView
 
     external fun createAndSignSweepTransaction(
@@ -63,6 +65,7 @@ class Wallet(
         accountIndex: Int,
         address: Address,
         feePriority: FeePriority,
+        enoteFilter: EnoteFilter,
     ): TransactionView
 
     external fun sendTransaction(

@@ -12,15 +12,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterEnote
-import org.monfluo.wallet.android.model.Enote
+import org.monfluo.wallet.android.model.EnoteViewEnriched
+import org.monfluo.wallet.android.model.toKey
 import org.monfluo.wallet.android.service.wallet.WalletService
+import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
@@ -59,7 +60,7 @@ class ActivityEnoteList : ActivityMonero() {
                 listOf(),
                 streetMode,
                 object : AdapterEnote.AdapterEnoteListener {
-                    override fun onEnoteSelected(enote: Enote) {
+                    override fun onEnoteSelected(enote: EnoteViewEnriched) {
                         val selected = adapter.contains(enote)
                         if (selected) {
                             adapter.deselectEnote(enote)
@@ -114,23 +115,23 @@ class ActivityEnoteList : ActivityMonero() {
             startActivity(Intent(this, ActivityAccountList::class.java))
         }
         sendEnotesButton.setOnClickListener {
-            val selectedKeyImages = ArrayList<String>()
-            for (coinsInfo in adapter.getSelectedEnotes().values) {
-                coinsInfo.keyImage?.let { keyImage -> selectedKeyImages.add(keyImage) }
+            val selectedEnotes = ArrayList<String>()
+            for (enote in adapter.getSelectedEnotes().values) {
+                selectedEnotes.add(enote.id.toKey())
             }
             val intent = Intent(this, ActivitySend::class.java)
-            intent.putStringArrayListExtra(Constants.EXTRA_PAYMENT_ENOTES, selectedKeyImages)
+            intent.putStringArrayListExtra(Constants.EXTRA_PAYMENT_ENOTES, selectedEnotes)
             startActivity(intent)
         }
 
         freezeEnotesButton.setOnClickListener {
             Toast.makeText(this, getText(R.string.toast_freezing_enotes), Toast.LENGTH_SHORT).show()
-            walletService?.freezeEnote(adapter.getSelectedEnotes().keys.toList())
+            walletService?.freezeEnote(adapter.getSelectedEnotes().values.map { it.id.toKey() })
         }
 
         unfreezeEnotesButton.setOnClickListener {
             Toast.makeText(this, getText(R.string.toast_thawing_enotes), Toast.LENGTH_SHORT).show()
-            walletService?.thawEnote(adapter.getSelectedEnotes().keys.toList())
+            walletService?.thawEnote(adapter.getSelectedEnotes().values.map { it.id.toKey() })
         }
     }
 
@@ -144,16 +145,19 @@ class ActivityEnoteList : ActivityMonero() {
                 goToAccountListImageView.visibility = View.GONE
             }
         }
-        viewModel.enotes.observe(this) { enotes: List<Enote> ->
-            val filteredEnotes = enotes.filter { !it.isSpent }
-            if (filteredEnotes.isEmpty()) {
-                headerTextView.text = getString(R.string.enotes_header)
-                enotesRecyclerView.visibility = View.GONE
-            } else {
-                headerTextView.text = getString(R.string.enotes_with_amount_header, filteredEnotes.size)
-                adapter.submitList(filteredEnotes)
-                enotesRecyclerView.visibility = View.VISIBLE
-            }
+        viewModel.enotes.observe(this) {
+            submitEnotes(it)
+        }
+    }
+
+    private fun submitEnotes(enotes: List<EnoteViewEnriched>) {
+        if (enotes.isEmpty()) {
+            headerTextView.text = getString(R.string.enotes_header)
+            enotesRecyclerView.visibility = View.GONE
+        } else {
+            headerTextView.text = getString(R.string.enotes_with_amount_header, enotes.size)
+            adapter.submitList(enotes)
+            enotesRecyclerView.visibility = View.VISIBLE
         }
     }
 
@@ -165,16 +169,28 @@ class ActivityEnoteList : ActivityMonero() {
         viewModel.multiAccountMode.postValue(isMultiAccountMode)
     }
 
-    override fun onWalletServiceConnected(walletService: WalletService) {}
+    override fun onWalletServiceConnected(walletService: WalletService) {
+        walletService.getWalletOrLog()?.let { walletWithData ->
+            updateEnotes(walletWithData)
+        }
+    }
+
+    override fun onWalletUpdated(walletWithData: WalletWithData) {
+        runOnUiThread {
+            updateEnotes(walletWithData)
+        }
+    }
+
+    private fun updateEnotes(walletWithData: WalletWithData) {
+        val walletView = walletWithData.walletView
+        val accountIndex = walletWithData.wallet.currentAccountIndex
+        viewModel.enotes.postValue(
+            walletView.enotes.filter { it.accountIndex == accountIndex && !it.isSpent },
+        )
+    }
 }
 
 internal class EnotesViewModel : ViewModel() {
-    private val _enotes: MutableLiveData<List<Enote>> = MutableLiveData()
-    val enotes: LiveData<List<Enote>> = _enotes
-
+    val enotes: MutableLiveData<List<EnoteViewEnriched>> = MutableLiveData()
     val multiAccountMode = MutableLiveData(false)
-
-    fun updateEnotes(enotes: List<Enote>) {
-        _enotes.postValue(enotes)
-    }
 }

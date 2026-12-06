@@ -24,17 +24,17 @@ import android.widget.RadioButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
+import org.monfluo.wallet.android.model.AddressViewEnriched
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
-import org.monfluo.wallet.lib.data.AddressView
 
 class AdapterAddress(
-    private var addresses: List<AddressView>,
+    private var addresses: List<AddressViewEnriched>,
     private var selectedAddressIndex: Int?,
     private val streetMode: Boolean,
     private val listener: AdapterAddressListener,
 ) : RecyclerView.Adapter<AdapterAddress.ViewHolder>() {
-    fun submitAddresses(addresses: List<AddressView>) {
+    fun submitAddresses(addresses: List<AddressViewEnriched>) {
         if (this.addresses != addresses) {
             this.addresses = addresses
             notifyDataSetChanged()
@@ -70,11 +70,11 @@ class AdapterAddress(
     override fun getItemCount(): Int = addresses.size
 
     interface AdapterAddressListener {
-        fun onAddressSelected(address: AddressView)
+        fun onAddressSelected(address: AddressViewEnriched)
 
-        fun onAddressEditLabel(address: AddressView)
+        fun onAddressEditLabel(address: AddressViewEnriched)
 
-        fun onAddressCopy(address: AddressView)
+        fun onAddressCopy(address: AddressViewEnriched)
     }
 
     class ViewHolder(
@@ -91,7 +91,7 @@ class AdapterAddress(
         private val copyAddressImageButton: ImageButton = itemView.findViewById(R.id.copy_address_imagebutton)
 
         fun bind(
-            address: AddressView,
+            address: AddressViewEnriched,
             streetMode: Boolean,
             isSelected: Boolean,
         ) {

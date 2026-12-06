@@ -13,9 +13,9 @@ import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.MoneroUnit
+import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.lib.data.TransactionDirection
-import org.monfluo.wallet.lib.data.TransactionView
 import java.util.Date
 
 private const val VIEW_TYPE_ITEM: Int = 0
@@ -26,11 +26,11 @@ private const val VIEW_TYPE_VOID: Int = 2
 class AdapterTransactionInfo(
     private val listener: Listener,
 ) : RecyclerView.Adapter<AdapterTransactionInfo.ViewHolder>() {
-    private var transactions: List<TransactionView> = emptyList()
+    private var transactions: List<TransactionViewEnriched> = emptyList()
     private var streetMode: Boolean = false
     private var voidHeight: Int = 0
 
-    fun submitList(transactions: List<TransactionView>) {
+    fun submitList(transactions: List<TransactionViewEnriched>) {
         if (this.transactions != transactions) {
             this.transactions = transactions
             notifyDataSetChanged()
@@ -102,7 +102,7 @@ class AdapterTransactionInfo(
     }
 
     interface Listener {
-        fun onClickTransaction(transaction: TransactionView)
+        fun onClickTransaction(transaction: TransactionViewEnriched)
     }
 
     sealed class ViewHolder(
@@ -131,7 +131,7 @@ class AdapterTransactionInfo(
         private val transactionStatusConfirmedText: CharSequence = itemView.resources.getText(R.string.transaction_confirmed)
 
         fun bind(
-            transaction: TransactionView,
+            transaction: TransactionViewEnriched,
             streetMode: Boolean,
         ) {
             val isSpendTransaction = transaction.spends.isNotEmpty()

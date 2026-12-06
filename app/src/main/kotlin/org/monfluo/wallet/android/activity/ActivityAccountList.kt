@@ -14,11 +14,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterAccount
+import org.monfluo.wallet.android.model.AccountViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
-import org.monfluo.wallet.lib.data.AccountView
 import kotlin.math.max
 
 class ActivityAccountList : ActivityMonero() {
@@ -36,7 +36,7 @@ class ActivityAccountList : ActivityMonero() {
             object : AdapterAccount.Listener {
                 override fun onAccountSelected(
                     self: AdapterAccount,
-                    account: AccountView,
+                    account: AccountViewEnriched,
                 ) {
                     self.setSelectedAccountIndex(account.accountIndex)
                     walletService?.setAccount(account.accountIndex)
@@ -44,7 +44,7 @@ class ActivityAccountList : ActivityMonero() {
 
                 override fun onAccountEditClicked(
                     self: AdapterAccount,
-                    account: AccountView,
+                    account: AccountViewEnriched,
                 ) {
                     startActivity(
                         Intent(this@ActivityAccountList, ActivityAccountDetails::class.java).apply {

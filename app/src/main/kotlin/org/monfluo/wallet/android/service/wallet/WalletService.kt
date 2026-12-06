@@ -30,6 +30,9 @@ import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.model.TransactionDestination
 import org.monfluo.wallet.android.model.TransactionDestinationResolved
 import org.monfluo.wallet.android.model.TransactionDestinationWithAmount
+import org.monfluo.wallet.android.model.WalletViewEnriched
+import org.monfluo.wallet.android.model.enoteIdFromKey
+import org.monfluo.wallet.android.model.enrich
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Constants.FOREGROUND_SERVICE_NOTIFICATION_CHANNEL
 import org.monfluo.wallet.android.util.Constants.TRANSFERS_NOTIFICATION_CHANNEL
@@ -38,11 +41,11 @@ import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.lib.Monfluo
 import org.monfluo.wallet.lib.data.Address
+import org.monfluo.wallet.lib.data.EnoteFilter
 import org.monfluo.wallet.lib.data.FeePriority
 import org.monfluo.wallet.lib.data.NodeInfo
 import org.monfluo.wallet.lib.data.Payment
 import org.monfluo.wallet.lib.data.TransactionView
-import org.monfluo.wallet.lib.data.WalletView
 import org.monfluo.wallet.lib.wallet.Daemon
 import org.monfluo.wallet.lib.wallet.Wallet
 import org.monfluo.wallet.lib.wallet.sync.WalletSyncObserver
@@ -195,11 +198,11 @@ class WalletService :
                     }
                 }
                 WalletServiceCommand.FREEZE_ENOTES -> {
-                    val enotes = data.getLongArray(Constants.EXTRA_ENOTES)!!
+                    val enotes = data.getStringArrayList(Constants.EXTRA_ENOTES)!!
                     handleFreezeEnotes(enotes)
                 }
                 WalletServiceCommand.THAW_ENOTES -> {
-                    val enotes = data.getLongArray(Constants.EXTRA_ENOTES)!!
+                    val enotes = data.getStringArrayList(Constants.EXTRA_ENOTES)!!
                     handleThawEnotes(enotes)
                 }
                 WalletServiceCommand.CREATE_ACCOUNT -> {
@@ -219,7 +222,7 @@ class WalletService :
             val wallet = Monfluo.openWallet(Helper.getWalletRoot(this@WalletService).absolutePath, walletId, walletPassword)
             val walletView = wallet.getWalletView()
             val walletSyncData = WalletSyncData(DaemonState.NotSelected, walletView.currentHeight ?: 0)
-            val walletWithData = WalletWithData(wallet, walletSyncData, walletView)
+            val walletWithData = WalletWithData(wallet, walletSyncData, walletView.enrich(emptySet(), emptyMap(), emptyMap(), emptyMap()))
             applyDaemon(walletWithData, NodeStore.selected(this@WalletService, wallet.network()))
             walletRef.set(walletWithData)
             forEachObserver {
@@ -301,19 +304,19 @@ class WalletService :
         private fun handleCreateSweepTransaction(
             destination: String,
             priority: FeePriority,
-            _selectedEnotes: ArrayList<String>?,
+            selectedEnotes: ArrayList<String>?,
             _transactionDescription: String?,
         ) {
-            publishTransactionCreation(runCatching { createSweepTransaction(destination, priority) })
+            publishTransactionCreation(runCatching { createSweepTransaction(destination, priority, selectedEnotes) })
         }
 
         private fun handleCreateTransaction(
             destinationAndAmounts: List<TransactionDestinationWithAmount>,
             priority: FeePriority,
-            _selectedEnotes: ArrayList<String>?,
+            selectedEnotes: ArrayList<String>?,
             _transactionDescription: String?,
         ) {
-            publishTransactionCreation(runCatching { createTransaction(destinationAndAmounts, priority) })
+            publishTransactionCreation(runCatching { createTransaction(destinationAndAmounts, priority, selectedEnotes) })
         }
 
         private fun publishTransactionCreation(result: Result<TransactionView>) {
@@ -336,17 +339,19 @@ class WalletService :
         private fun createSweepTransaction(
             destination: String,
             priority: FeePriority,
+            selectedEnotes: List<String>?,
         ): TransactionView {
             val (wallet, data) = getWalletOrLog() ?: throw IllegalStateException("No wallet is open")
             val daemon = data.connectedDaemon() ?: throw IllegalStateException("No node is selected")
             val address = Address.fromString(destination) ?: throw IllegalArgumentException("Invalid destination address")
 
-            return wallet.createAndSignSweepTransaction(daemon, wallet.currentAccountIndex, address, priority)
+            return wallet.createAndSignSweepTransaction(daemon, wallet.currentAccountIndex, address, priority, enoteFilterOf(selectedEnotes))
         }
 
         private fun createTransaction(
             destinations: List<TransactionDestinationWithAmount>,
             priority: FeePriority,
+            selectedEnotes: List<String>?,
         ): TransactionView {
             val (wallet, data) = getWalletOrLog() ?: throw IllegalStateException("No wallet is open")
             val daemon = data.connectedDaemon() ?: throw IllegalStateException("No node is selected")
@@ -356,7 +361,18 @@ class WalletService :
                     Payment(address, destination.amount)
                 }
 
-            return wallet.createAndSignTransaction(daemon, wallet.currentAccountIndex, payments, priority)
+            return wallet.createAndSignTransaction(daemon, wallet.currentAccountIndex, payments, priority, enoteFilterOf(selectedEnotes))
+        }
+
+        private fun enoteFilterOf(selectedEnotes: List<String>?): EnoteFilter {
+            if (selectedEnotes == null) {
+                return EnoteFilter.All
+            }
+            val enotes =
+                selectedEnotes
+                    .map { key -> enoteIdFromKey(key) ?: throw IllegalArgumentException("Invalid enote id: $key") }
+                    .toSet()
+            return EnoteFilter.Only(enotes)
         }
 
         private fun handleSendPendingTransaction(transaction: TransactionView) {
@@ -377,11 +393,11 @@ class WalletService :
             Timber.w("Changing the wallet password is not implemented yet")
         }
 
-        private fun handleFreezeEnotes(_enotes: LongArray) {
+        private fun handleFreezeEnotes(_enotes: List<String>) {
             Timber.w("Freezing enotes is not implemented yet")
         }
 
-        private fun handleThawEnotes(_enotes: LongArray) {
+        private fun handleThawEnotes(_enotes: List<String>) {
             Timber.w("Thawing enotes is not implemented yet")
         }
 
@@ -498,7 +514,7 @@ class WalletService :
 
     private fun refreshWalletView(walletWithData: WalletWithData) {
         val future =
-            syncCallbackExecutor.submit(Callable { walletWithData.wallet.getWalletView() })
+            syncCallbackExecutor.submit(Callable { walletWithData.wallet.getWalletView().enrich(emptySet(), emptyMap(), emptyMap(), emptyMap()) })
         walletWithData.walletView = future.get()
     }
 
@@ -757,17 +773,17 @@ class WalletService :
         handler.sendMessage(message)
     }
 
-    fun freezeEnote(enotes: List<Long>) {
+    fun freezeEnote(enotes: List<String>) {
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.FREEZE_ENOTES.value()
-        message.data.putLongArray(Constants.EXTRA_ENOTES, enotes.toLongArray())
+        message.data.putStringArrayList(Constants.EXTRA_ENOTES, ArrayList(enotes))
         handler.sendMessage(message)
     }
 
-    fun thawEnote(enotes: List<Long>) {
+    fun thawEnote(enotes: List<String>) {
         val message = handler.obtainMessage()
         message.arg1 = WalletServiceCommand.THAW_ENOTES.value()
-        message.data.putLongArray(Constants.EXTRA_ENOTES, enotes.toLongArray())
+        message.data.putStringArrayList(Constants.EXTRA_ENOTES, ArrayList(enotes))
         handler.sendMessage(message)
     }
 
@@ -824,7 +840,7 @@ data class WalletSyncData(
 data class WalletWithData(
     val wallet: Wallet,
     val data: WalletSyncData,
-    var walletView: WalletView,
+    var walletView: WalletViewEnriched,
 )
 
 interface WalletServiceObserver : LifecycleOwner {

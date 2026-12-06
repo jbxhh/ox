@@ -4,6 +4,4 @@ data class AddressView(
     val accountIndex: Int,
     val addressIndex: Int,
     val value: String,
-    val used: Boolean,
-    val balance: Balance,
 )

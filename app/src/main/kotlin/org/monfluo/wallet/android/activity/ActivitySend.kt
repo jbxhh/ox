@@ -34,7 +34,9 @@ import org.monfluo.wallet.android.model.Contact
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.model.TransactionDestinationRaw
 import org.monfluo.wallet.android.model.TransactionDestinationWithAmount
+import org.monfluo.wallet.android.model.enoteIdFromKey
 import org.monfluo.wallet.android.service.wallet.WalletService
+import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.PreferenceUtils
@@ -191,9 +193,8 @@ class ActivitySend : ActivityMonero() {
         }
         val selectedRadioButtonId =
             when (viewModel.priority.value!!) {
-                FeePriority.Normal -> R.id.default_fee_radiobutton
-                FeePriority.Elevated -> R.id.default_fee_radiobutton
-                FeePriority.Priority -> R.id.default_fee_radiobutton
+                FeePriority.Elevated -> R.id.medium_fee_radiobutton
+                FeePriority.Priority -> R.id.high_fee_radiobutton
                 else -> R.id.default_fee_radiobutton
             }
         transactionFeeRadioGroup.check(selectedRadioButtonId)
@@ -297,6 +298,9 @@ class ActivitySend : ActivityMonero() {
                 transactionFeeRadioGroupLabelTextView.visibility = View.GONE
             }
         }
+        viewModel.enotes.observe(this) { selectedEnotes ->
+            updateSelectedEnotesValue(selectedEnotes)
+        }
         viewModel.enotesValue.observe(this) { enotesValue ->
             if (enotesValue != null) {
                 selectedEnotesTextView.visibility = View.VISIBLE
@@ -307,9 +311,29 @@ class ActivitySend : ActivityMonero() {
         }
     }
 
+    // the value label is only shown for coin control sends, where the selection must cover the amount
+    private fun updateSelectedEnotesValue(selectedKeys: List<String>?) {
+        if (selectedKeys.isNullOrEmpty()) {
+            viewModel.enotesValue.value = null
+            return
+        }
+        val walletWithData = walletService?.getWalletOrLog()
+        if (walletWithData == null) {
+            viewModel.enotesValue.value = null
+            return
+        }
+        val selectedIds = selectedKeys.mapNotNull(::enoteIdFromKey).toSet()
+        val value =
+            walletWithData.walletView.enotes
+                .filter { it.id in selectedIds && !it.isSpent }
+                .sumOf { it.amount }
+        viewModel.enotesValue.value = value
+    }
+
     private fun init(savedInstanceState: Bundle?) {
         val intentData = intent?.getDataString()
         val intentExtras = intent?.extras
+        viewModel.enotes.value = intent?.getStringArrayListExtra(Constants.EXTRA_PAYMENT_ENOTES)
         if (savedInstanceState != null) {
             val sendAll = savedInstanceState.getBoolean(Constants.EXTRA_TRANSACTION_SEND_ALL, false)
             val transactionDestinations =
@@ -321,11 +345,19 @@ class ActivitySend : ActivityMonero() {
                 handlePaymentUri(intentData)
             }
         } else if (intentExtras != null) {
-            val enotes = intent.getStringArrayListExtra(Constants.EXTRA_PAYMENT_ENOTES) ?: ArrayList()
-            viewModel.enotes.value = enotes
             intent.getStringExtra(Constants.EXTRA_PAYMENT_URI)?.let { paymentUriRaw ->
                 handlePaymentUri(paymentUriRaw)
             }
+        }
+    }
+
+    override fun onWalletServiceConnected(walletService: WalletService) {
+        updateSelectedEnotesValue(viewModel.enotes.value)
+    }
+
+    override fun onWalletUpdated(walletWithData: WalletWithData) {
+        runOnUiThread {
+            updateSelectedEnotesValue(viewModel.enotes.value)
         }
     }
 

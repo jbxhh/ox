@@ -1,6 +1,8 @@
 #![allow(non_snake_case, non_upper_case_globals)]
 
-use std::{borrow::Cow, fmt::Debug, ops::Deref, str::FromStr, sync::OnceLock};
+use std::{
+    borrow::Cow, collections::HashSet, fmt::Debug, ops::Deref, str::FromStr, sync::OnceLock,
+};
 
 use jni::{
     Env,
@@ -74,6 +76,7 @@ mod constants {
     pub const CLASS__java_lang_Iterable__METHOD__iterator__SIGNATURE: &str = concat!(java_args!(), java_class!(CLASS__java_util_Iterator));
     
     pub const CLASS__java_util_List: &str = "java.util.List";
+    pub const CLASS__java_util_Set: &str = "java.util.Set";
     pub const CLASS__java_util_List__METHOD__add1: &str = "add";
     pub const CLASS__java_util_List__METHOD__add1__SIGNATURE: &str = concat!(java_args!(java_class!(CLASS__java_lang_Object)), JAVA_BOOLEAN);
     pub const CLASS__java_util_ArrayList: &str = "java.util.ArrayList";
@@ -141,19 +144,27 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_Address__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__org_monfluo_wallet_lib_data_Network));
     pub const CLASS__org_monfluo_wallet_lib_data_Address__FIELD__value: &str = "value";
     pub const CLASS__org_monfluo_wallet_lib_data_Address__FIELD__network: &str = "network";
-    pub const CLASS__org_monfluo_wallet_lib_data_Balance: &str = "org.monfluo.wallet.lib.data.Balance";
-    pub const CLASS__org_monfluo_wallet_lib_data_Balance__METHOD__init4__SIGNATURE: &str = java_constructor!(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG);
     pub const CLASS__org_monfluo_wallet_lib_seed_SeedType: &str = "org.monfluo.wallet.lib.seed.SeedType";
     pub const CLASS__org_monfluo_wallet_lib_data_WalletSeedViewMonero: &str = "org.monfluo.wallet.lib.data.WalletSeedView$Monero";
     pub const CLASS__org_monfluo_wallet_lib_data_WalletSeedViewMonero__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__org_monfluo_wallet_lib_seed_MoneroSeedLanguage));
     pub const CLASS__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed: &str = "org.monfluo.wallet.lib.data.WalletSeedView$Polyseed";
     pub const CLASS__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__org_monfluo_wallet_lib_seed_PolyseedLanguage));
     pub const CLASS__org_monfluo_wallet_lib_data_WalletView: &str = "org.monfluo.wallet.lib.data.WalletView";
-    pub const CLASS__org_monfluo_wallet_lib_data_WalletView__METHOD__init5__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List));
+    pub const CLASS__org_monfluo_wallet_lib_data_WalletView__METHOD__init6__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_lang_Integer), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List));
     pub const CLASS__org_monfluo_wallet_lib_data_AccountView: &str = "org.monfluo.wallet.lib.data.AccountView";
     pub const CLASS__org_monfluo_wallet_lib_data_AccountView__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, java_class!(CLASS__java_util_List));
     pub const CLASS__org_monfluo_wallet_lib_data_AddressView: &str = "org.monfluo.wallet.lib.data.AddressView";
-    pub const CLASS__org_monfluo_wallet_lib_data_AddressView__METHOD__init5__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT, java_class!(CLASS__java_lang_String), JAVA_BOOLEAN, java_class!(CLASS__org_monfluo_wallet_lib_data_Balance));
+    pub const CLASS__org_monfluo_wallet_lib_data_AddressView__METHOD__init3__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT, java_class!(CLASS__java_lang_String));
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteId: &str = "org.monfluo.wallet.lib.data.EnoteId";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteId__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes), JAVA_LONG);
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteId__FIELD__transactionHash: &str = "transactionHash";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteId__FIELD__outputIndex: &str = "outputIndex";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilterAll: &str = "org.monfluo.wallet.lib.data.EnoteFilter$All";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilterOnly: &str = "org.monfluo.wallet.lib.data.EnoteFilter$Only";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilterExcept: &str = "org.monfluo.wallet.lib.data.EnoteFilter$Except";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilter__FIELD__ids: &str = "ids";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteView: &str = "org.monfluo.wallet.lib.data.EnoteView";
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init10__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_EnoteId), JAVA_INT, JAVA_INT, JAVA_LONG, JAVA_BOOLEAN, JAVA_BOOLEAN, JAVA_BOOLEAN, java_class!(CLASS__java_lang_Integer), JAVA_LONG, java_class!(CLASS__java_lang_String));
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes: &str = "org.monfluo.wallet.lib.data.MoneroBytes";
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes__METHOD__init1__SIGNATURE: &str = java_constructor!(java_array!(JAVA_BYTE));
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes__FIELD__hash: &str = "hash";
@@ -179,7 +190,9 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_WalletInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__java_lang_String));
 
     pub const FIELD_SIGNATURE__LONG: &str = concat!(JAVA_LONG);
+    pub const FIELD_SIGNATURE__java_util_Set: &str = java_class!(CLASS__java_util_Set);
     pub const FIELD_SIGNATURE__BYTE_ARRAY: &str = java_array!(JAVA_BYTE);
+    pub const FIELD_SIGNATURE__org_monfluo_wallet_lib_data_MoneroBytes: &str = java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes);
     pub const FIELD_SIGNATURE__java_lang_String: &str = java_class!(CLASS__java_lang_String);
     pub const FIELD_SIGNATURE__org_monfluo_wallet_lib_seed_MoneroSeedLanguage: &str = java_class!(CLASS__org_monfluo_wallet_lib_seed_MoneroSeedLanguage);
     pub const FIELD_SIGNATURE__org_monfluo_wallet_lib_seed_PolyseedLanguage: &str = java_class!(CLASS__org_monfluo_wallet_lib_seed_PolyseedLanguage);
@@ -197,13 +210,14 @@ use monfluo_oxide::{
         address::{MoneroAddress, Network},
         interface::{FeePriority, InterfaceError, NodeInfo},
     },
+    wallet::{EnoteFilter, EnoteId},
     wallet::{
         Payment, SyncError, WalletInfo, WalletSyncState,
         view::{
             WalletView,
             account::AccountView,
             address::AddressView,
-            balance::BalanceView,
+            enote::EnoteView,
             transaction::{
                 AddressIndexView, TransactionBlockInfoView, TransactionView, TransactionViewInput,
                 TransactionViewSpend, TransactionViewSpendType,
@@ -709,13 +723,14 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_data_Network: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_FeePriority: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_Address: Global<JClass<'static>>,
-    pub class__org_monfluo_wallet_lib_data_Balance: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_seed_SeedType: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_WalletSeedViewMonero: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_WalletView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_AccountView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_AddressView: Global<JClass<'static>>,
+    pub class__org_monfluo_wallet_lib_data_EnoteId: Global<JClass<'static>>,
+    pub class__org_monfluo_wallet_lib_data_EnoteView: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_NodeInfo: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_WalletInfo: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_data_MoneroBytes: Global<JClass<'static>>,
@@ -747,8 +762,10 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateFinished: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateCancelled: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateFailed: Global<JClass<'static>>,
+    pub field_signature__java_util_Set: RuntimeFieldSignature,
     pub field_signature__long: RuntimeFieldSignature,
     pub field_signature__byte_array: RuntimeFieldSignature,
+    pub field_signature__org_monfluo_wallet_lib_data_MoneroBytes: RuntimeFieldSignature,
     pub field_signature__java_lang_String: RuntimeFieldSignature,
     pub field_signature__org_monfluo_wallet_lib_seed_MoneroSeedLanguage: RuntimeFieldSignature,
     pub field_signature__org_monfluo_wallet_lib_seed_PolyseedLanguage: RuntimeFieldSignature,
@@ -761,6 +778,9 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_data_Address__field__value: JNIString,
     pub class__org_monfluo_wallet_lib_data_Address__field__network: JNIString,
     pub class__org_monfluo_wallet_lib_data_MoneroBytes__field__hash: JNIString,
+    pub class__org_monfluo_wallet_lib_data_EnoteFilter__field__ids: JNIString,
+    pub class__org_monfluo_wallet_lib_data_EnoteId__field__transactionHash: JNIString,
+    pub class__org_monfluo_wallet_lib_data_EnoteId__field__outputIndex: JNIString,
     pub class__org_monfluo_wallet_lib_data_Payment__field__address: JNIString,
     pub class__org_monfluo_wallet_lib_data_Payment__field__amount: JNIString,
 }
@@ -791,13 +811,14 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_data_Network = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_Network);
     let class__org_monfluo_wallet_lib_data_FeePriority = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_FeePriority);
     let class__org_monfluo_wallet_lib_data_Address = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_Address);
-    let class__org_monfluo_wallet_lib_data_Balance = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_Balance);
     let class__org_monfluo_wallet_lib_seed_SeedType = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_seed_SeedType);
     let class__org_monfluo_wallet_lib_data_WalletSeedViewMonero = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_WalletSeedViewMonero);
     let class__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed);
     let class__org_monfluo_wallet_lib_data_WalletView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_WalletView);
     let class__org_monfluo_wallet_lib_data_AccountView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_AccountView);
     let class__org_monfluo_wallet_lib_data_AddressView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_AddressView);
+    let class__org_monfluo_wallet_lib_data_EnoteId = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_EnoteId);
+    let class__org_monfluo_wallet_lib_data_EnoteView = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_EnoteView);
     let class__org_monfluo_wallet_lib_data_NodeInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_NodeInfo);
     let class__org_monfluo_wallet_lib_data_WalletInfo = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_WalletInfo);
     let class__org_monfluo_wallet_lib_data_MoneroBytes = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_data_MoneroBytes);
@@ -830,8 +851,10 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateCancelled = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateCancelled);
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateFailed = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateFailed);
 
+    let field_signature__java_util_Set = create_runtime_field_signature!(env, FIELD_SIGNATURE__java_util_Set);
     let field_signature__long = create_runtime_field_signature!(env, FIELD_SIGNATURE__LONG);
     let field_signature__byte_array = create_runtime_field_signature!(env, FIELD_SIGNATURE__BYTE_ARRAY);
+    let field_signature__org_monfluo_wallet_lib_data_MoneroBytes = create_runtime_field_signature!(env, FIELD_SIGNATURE__org_monfluo_wallet_lib_data_MoneroBytes);
     let field_signature__java_lang_String = create_runtime_field_signature!(env, FIELD_SIGNATURE__java_lang_String);
     let field_signature__org_monfluo_wallet_lib_seed_MoneroSeedLanguage = create_runtime_field_signature!(env, FIELD_SIGNATURE__org_monfluo_wallet_lib_seed_MoneroSeedLanguage);
     let field_signature__org_monfluo_wallet_lib_seed_PolyseedLanguage = create_runtime_field_signature!(env, FIELD_SIGNATURE__org_monfluo_wallet_lib_seed_PolyseedLanguage);
@@ -845,6 +868,9 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_data_Address__field__value = JNIString::new(CLASS__org_monfluo_wallet_lib_data_Address__FIELD__value);
     let class__org_monfluo_wallet_lib_data_Address__field__network = JNIString::new(CLASS__org_monfluo_wallet_lib_data_Address__FIELD__network);
     let class__org_monfluo_wallet_lib_data_MoneroBytes__field__hash = JNIString::new(CLASS__org_monfluo_wallet_lib_data_MoneroBytes__FIELD__hash);
+    let class__org_monfluo_wallet_lib_data_EnoteFilter__field__ids = JNIString::new(CLASS__org_monfluo_wallet_lib_data_EnoteFilter__FIELD__ids);
+    let class__org_monfluo_wallet_lib_data_EnoteId__field__transactionHash = JNIString::new(CLASS__org_monfluo_wallet_lib_data_EnoteId__FIELD__transactionHash);
+    let class__org_monfluo_wallet_lib_data_EnoteId__field__outputIndex = JNIString::new(CLASS__org_monfluo_wallet_lib_data_EnoteId__FIELD__outputIndex);
     let class__org_monfluo_wallet_lib_data_Payment__field__address = JNIString::new(CLASS__org_monfluo_wallet_lib_data_Payment__FIELD__address);
     let class__org_monfluo_wallet_lib_data_Payment__field__amount = JNIString::new(CLASS__org_monfluo_wallet_lib_data_Payment__FIELD__amount);
 
@@ -867,13 +893,14 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_data_Network,
             class__org_monfluo_wallet_lib_data_FeePriority,
             class__org_monfluo_wallet_lib_data_Address,
-            class__org_monfluo_wallet_lib_data_Balance,
             class__org_monfluo_wallet_lib_seed_SeedType,
             class__org_monfluo_wallet_lib_data_WalletSeedViewMonero,
             class__org_monfluo_wallet_lib_data_WalletSeedViewPolyseed,
             class__org_monfluo_wallet_lib_data_WalletView,
             class__org_monfluo_wallet_lib_data_AccountView,
             class__org_monfluo_wallet_lib_data_AddressView,
+            class__org_monfluo_wallet_lib_data_EnoteId,
+            class__org_monfluo_wallet_lib_data_EnoteView,
             class__org_monfluo_wallet_lib_data_NodeInfo,
             class__org_monfluo_wallet_lib_data_WalletInfo,
             class__org_monfluo_wallet_lib_data_MoneroBytes,
@@ -906,8 +933,10 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateCancelled,
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncStateFailed,
 
+            field_signature__java_util_Set,
             field_signature__long,
             field_signature__byte_array,
+            field_signature__org_monfluo_wallet_lib_data_MoneroBytes,
             field_signature__java_lang_String,
             field_signature__org_monfluo_wallet_lib_seed_MoneroSeedLanguage,
             field_signature__org_monfluo_wallet_lib_seed_PolyseedLanguage,
@@ -921,6 +950,9 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_data_Address__field__value,
             class__org_monfluo_wallet_lib_data_Address__field__network,
             class__org_monfluo_wallet_lib_data_MoneroBytes__field__hash,
+            class__org_monfluo_wallet_lib_data_EnoteFilter__field__ids,
+            class__org_monfluo_wallet_lib_data_EnoteId__field__transactionHash,
+            class__org_monfluo_wallet_lib_data_EnoteId__field__outputIndex,
             class__org_monfluo_wallet_lib_data_Payment__field__address,
             class__org_monfluo_wallet_lib_data_Payment__field__amount,
         })
@@ -1535,48 +1567,6 @@ pub fn wallet_sync_observer_observe<'env>(
     );
 }
 
-pub fn new_balance<'env>(
-    env: &mut Env<'env>,
-    cache: &JniCache,
-    balance_view: &BalanceView,
-) -> JObject<'env> {
-    let BalanceView {
-        total,
-        unlocked,
-        pending,
-        frozen,
-    } = balance_view;
-    let java_total = *total as jlong;
-    let java_unlocked = *unlocked as jlong;
-    let java_pending = *pending as jlong;
-    let java_frozen = *frozen as jlong;
-    create_new_object!(
-        env,
-        cache,
-        class__org_monfluo_wallet_lib_data_Balance,
-        CLASS__org_monfluo_wallet_lib_data_Balance__METHOD__init4__SIGNATURE,
-        &[
-            JValue::Long(java_total),
-            JValue::Long(java_unlocked),
-            JValue::Long(java_pending),
-            JValue::Long(java_frozen)
-        ]
-    )
-}
-
-pub fn to_java_seed_type<'env>(
-    env: &mut Env<'env>,
-    cache: &JniCache,
-    seed_type: monfluo_oxide::seed::SeedType,
-) -> JObject<'env> {
-    to_java_enum_using_debug(
-        env,
-        seed_type,
-        &cache.class__org_monfluo_wallet_lib_seed_SeedType,
-        &cache.field_signature__org_monfluo_wallet_lib_seed_SeedType,
-    )
-}
-
 pub fn new_wallet_seed_view<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
@@ -1624,6 +1614,7 @@ pub fn new_wallet_view<'env>(
         restore_height,
         adjusted_restore_height,
         accounts,
+        enotes,
         transactions,
     } = wallet_view;
     let java_current_height = current_height.map_or(JObject::null(), |current_height| {
@@ -1641,17 +1632,23 @@ pub fn new_wallet_view<'env>(
         let java_account = new_account_view(env, cache, account);
         list_add(env, cache, &java_accounts, &java_account);
     }
+    let java_enotes = new_arraylist(env, cache);
+    for enote in enotes {
+        let java_enote = new_enote_view(env, cache, enote);
+        list_add(env, cache, &java_enotes, &java_enote);
+    }
     let java_transactions = new_transaction_views(env, cache, transactions);
     create_new_object!(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_WalletView,
-        CLASS__org_monfluo_wallet_lib_data_WalletView__METHOD__init5__SIGNATURE,
+        CLASS__org_monfluo_wallet_lib_data_WalletView__METHOD__init6__SIGNATURE,
         &[
             JValue::Object(&java_current_height),
             JValue::Object(&java_restore_height),
             JValue::Object(&java_adjusted_restore_height),
             JValue::Object(&java_accounts),
+            JValue::Object(&java_enotes),
             JValue::Object(&java_transactions)
         ]
     )
@@ -1693,25 +1690,91 @@ pub fn new_address_view<'env>(
         account_index,
         address_index,
         value,
-        used,
-        balance,
     } = address_view;
     let java_account_index = *account_index as jint;
     let java_address_index = *address_index as jint;
     let java_value = create_new_string!(env, value);
-    let java_used = *used as jboolean;
-    let java_balance = new_balance(env, cache, balance);
     create_new_object!(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_AddressView,
-        CLASS__org_monfluo_wallet_lib_data_AddressView__METHOD__init5__SIGNATURE,
+        CLASS__org_monfluo_wallet_lib_data_AddressView__METHOD__init3__SIGNATURE,
         &[
             JValue::Int(java_account_index),
             JValue::Int(java_address_index),
-            JValue::Object(&java_value),
-            JValue::Bool(java_used),
-            JValue::Object(&java_balance)
+            JValue::Object(&java_value)
+        ]
+    )
+}
+
+pub fn new_enote_id<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    enote_id: &EnoteId,
+) -> JObject<'env> {
+    let EnoteId {
+        transaction_hash,
+        output_index,
+    } = enote_id;
+    let java_transaction_hash = new_monero_bytes(env, cache, transaction_hash);
+    let java_output_index = *output_index as jlong;
+    create_new_object!(
+        env,
+        cache,
+        class__org_monfluo_wallet_lib_data_EnoteId,
+        CLASS__org_monfluo_wallet_lib_data_EnoteId__METHOD__init2__SIGNATURE,
+        &[
+            JValue::Object(&java_transaction_hash),
+            JValue::Long(java_output_index)
+        ]
+    )
+}
+
+pub fn new_enote_view<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    enote_view: &EnoteView,
+) -> JObject<'env> {
+    let EnoteView {
+        id,
+        account_index,
+        address_index,
+        amount,
+        is_coinbase,
+        is_spent,
+        is_unlocked,
+        height,
+        global_output_index,
+        public_key,
+    } = enote_view;
+    let java_id = new_enote_id(env, cache, id);
+    let java_account_index = *account_index as jint;
+    let java_address_index = *address_index as jint;
+    let java_amount = *amount as jlong;
+    let java_is_coinbase = *is_coinbase as jboolean;
+    let java_is_spent = *is_spent as jboolean;
+    let java_is_unlocked = *is_unlocked as jboolean;
+    let java_height = height.map_or(JObject::null(), |height| {
+        new_integer(env, cache, height as i32)
+    });
+    let java_global_output_index = *global_output_index as jlong;
+    let java_public_key = create_new_string!(env, public_key);
+    create_new_object!(
+        env,
+        cache,
+        class__org_monfluo_wallet_lib_data_EnoteView,
+        CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init10__SIGNATURE,
+        &[
+            JValue::Object(&java_id),
+            JValue::Int(java_account_index),
+            JValue::Int(java_address_index),
+            JValue::Long(java_amount),
+            JValue::Bool(java_is_coinbase),
+            JValue::Bool(java_is_spent),
+            JValue::Bool(java_is_unlocked),
+            JValue::Object(&java_height),
+            JValue::Long(java_global_output_index),
+            JValue::Object(&java_public_key)
         ]
     )
 }
@@ -1795,6 +1858,73 @@ pub fn from_monero_bytes<'env>(
     bytes_vec
         .try_into()
         .expect("Failed to convert monero hash Vec into MoneroHash")
+}
+
+pub fn from_java_enote_id<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    java_enote_id: &JObject<'env>,
+) -> EnoteId {
+    let java_transaction_hash = get_field!(
+        env,
+        java_enote_id,
+        jobject,
+        &cache.class__org_monfluo_wallet_lib_data_EnoteId__field__transactionHash,
+        &cache.field_signature__org_monfluo_wallet_lib_data_MoneroBytes
+    );
+    let transaction_hash = from_monero_bytes(env, cache, &java_transaction_hash);
+    let output_index = get_field!(
+        env,
+        java_enote_id,
+        i64,
+        &cache.class__org_monfluo_wallet_lib_data_EnoteId__field__outputIndex,
+        &cache.field_signature__long
+    );
+    EnoteId {
+        transaction_hash,
+        output_index: output_index as u64,
+    }
+}
+
+pub fn from_java_enote_filter<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    java_enote_filter: &JObject<'env>,
+) -> EnoteFilter {
+    let java_enote_filter_class = env
+        .get_object_class(java_enote_filter)
+        .expect("Failed to get the enote filter class");
+    let java_enote_filter_class_name = java_enote_filter_class
+        .get_name(env)
+        .expect("Failed to get the enote filter class name");
+    match &*JavaStringHelper::from_jstring(env, &java_enote_filter_class_name).to_cow_str() {
+        CLASS__org_monfluo_wallet_lib_data_EnoteFilterAll => EnoteFilter::All,
+        CLASS__org_monfluo_wallet_lib_data_EnoteFilterOnly => {
+            EnoteFilter::Only(from_java_enote_ids(env, cache, java_enote_filter))
+        }
+        CLASS__org_monfluo_wallet_lib_data_EnoteFilterExcept => {
+            EnoteFilter::Except(from_java_enote_ids(env, cache, java_enote_filter))
+        }
+        _ => unreachable!(),
+    }
+}
+
+fn from_java_enote_ids<'env>(
+    env: &mut Env<'env>,
+    cache: &JniCache,
+    java_enote_filter: &JObject<'env>,
+) -> HashSet<EnoteId> {
+    let java_ids = get_field!(
+        env,
+        java_enote_filter,
+        jobject,
+        &cache.class__org_monfluo_wallet_lib_data_EnoteFilter__field__ids,
+        &cache.field_signature__java_util_Set
+    );
+    from_java_list(env, cache, &java_ids)
+        .into_iter()
+        .map(|java_enote_id| from_java_enote_id(env, cache, &java_enote_id))
+        .collect()
 }
 
 pub fn from_java_payment<'env>(
