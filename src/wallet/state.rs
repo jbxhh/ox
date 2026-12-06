@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::MoneroBytes;
+use crate::wallet::EnoteFilter;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -187,10 +188,19 @@ impl TransactionWrapper<NotPruned> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
-pub(crate) struct WalletOutputId {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct EnoteId {
     pub transaction_hash: MoneroBytes,
-    pub transaction_index: u64,
+    pub output_index: u64,
+}
+
+impl From<&WalletOutput> for EnoteId {
+    fn from(output: &WalletOutput) -> Self {
+        Self {
+            transaction_hash: output.transaction(),
+            output_index: output.index_in_transaction(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -204,11 +214,8 @@ pub(crate) struct WalletOutputWrapper {
 }
 
 impl WalletOutputWrapper {
-    pub fn id(&self) -> WalletOutputId {
-        WalletOutputId {
-            transaction_hash: self.inner.transaction(),
-            transaction_index: self.inner.index_in_transaction(),
-        }
+    pub fn id(&self) -> EnoteId {
+        EnoteId::from(&self.inner)
     }
 
     pub fn is_locked(&self, block_height: u32, current_height: u32, current_timestamp: u64, required_confirmations: u32) -> bool {
@@ -220,11 +227,6 @@ impl WalletOutputWrapper {
             monero_wallet::transaction::Timelock::Block(block_height) => (current_height as usize) < block_height,
             monero_wallet::transaction::Timelock::Time(timelock_timestamp_seconds) => current_timestamp < timelock_timestamp_seconds * 1000,
         }
-    }
-
-    pub fn is_frozen(&self) -> bool {
-        // TODO: impement freezing/thawing enotes
-        false
     }
 }
 
@@ -238,7 +240,7 @@ pub(crate) struct WalletState {
     #[serde(serialize_with = "serde_utils::serialize_hashmap_as_vec")]
     #[serde(deserialize_with = "serde_utils::deserialize_hashmap_as_vec")]
     #[zeroize(skip)]
-    pub outputs: HashMap<WalletOutputId, WalletOutputWrapper>,
+    pub outputs: HashMap<EnoteId, WalletOutputWrapper>,
     #[serde(serialize_with = "serde_utils::serialize_hashmap_as_vec")]
     #[serde(deserialize_with = "serde_utils::deserialize_hashmap_as_vec")]
     #[zeroize(skip)]
@@ -261,7 +263,7 @@ pub(crate) struct WalletStateCache {
     pub last_sync_daemon_time: Option<u64>,
 }
 
-fn link_spends_into(transaction: &TransactionWrapper, key_image_to_output: &HashMap<CompressedPoint, WalletOutputWrapper>, hash_to_transaction: &mut HashMap<MoneroBytes, TransactionWrapper>, key_image_to_spend_transaction_input: &mut HashMap<CompressedPoint, (MoneroBytes, u64)>) -> Vec<WalletOutputId> {
+fn link_spends_into(transaction: &TransactionWrapper, key_image_to_output: &HashMap<CompressedPoint, WalletOutputWrapper>, hash_to_transaction: &mut HashMap<MoneroBytes, TransactionWrapper>, key_image_to_spend_transaction_input: &mut HashMap<CompressedPoint, (MoneroBytes, u64)>) -> Vec<EnoteId> {
     hash_to_transaction.insert(transaction.hash, transaction.clone());
     let mut spent_outputs = Vec::new();
     for (input_index, input) in transaction.inner.prefix().inputs.iter().enumerate() {
@@ -329,7 +331,7 @@ impl WalletState {
         }
     }
 
-    pub fn add_transaction(&mut self, mut transaction: TransactionWrapper) -> Vec<WalletOutputId> {
+    pub fn add_transaction(&mut self, mut transaction: TransactionWrapper) -> Vec<EnoteId> {
         self.copy_existing_transaction_details(&mut transaction);
         let spent_outputs = self.link_spends(&transaction);
         self.transactions.insert(transaction.hash, transaction);
@@ -345,7 +347,7 @@ impl WalletState {
         })
     }
 
-    fn link_spends(&mut self, transaction: &TransactionWrapper) -> Vec<WalletOutputId> {
+    fn link_spends(&mut self, transaction: &TransactionWrapper) -> Vec<EnoteId> {
         link_spends_into(transaction, &self.cache.key_image_to_output, &mut self.cache.hash_to_transaction, &mut self.cache.key_image_to_spend_transaction_input)
     }
 
@@ -360,22 +362,26 @@ impl WalletState {
         }
     }
 
-    pub(crate) fn required_confirmations(&self, transaction_hash: &MoneroBytes) -> u32 {
-        let is_coinbase = self.transactions[transaction_hash]
+    pub(crate) fn is_coinbase(&self, transaction_hash: &MoneroBytes) -> bool {
+        self.transactions[transaction_hash]
             .inner
             .prefix()
             .inputs
             .iter()
-            .any(|input| matches!(input, Input::Gen(_)));
-        if is_coinbase { crate::COINBASE_CONFIRMATIONS } else { crate::CONFIRMATIONS }
+            .any(|input| matches!(input, Input::Gen(_)))
     }
 
-    pub(crate) fn find_available_wallet_outputs(&self, account_index: u32) -> Vec<WalletOutput> {
+    pub(crate) fn required_confirmations(&self, transaction_hash: &MoneroBytes) -> u32 {
+        if self.is_coinbase(transaction_hash) { crate::COINBASE_CONFIRMATIONS } else { crate::CONFIRMATIONS }
+    }
+
+    pub(crate) fn find_available_wallet_outputs(&self, account_index: u32, filter: &EnoteFilter) -> Vec<WalletOutput> {
         let current_height = self.current_height();
         let current_timestamp = crate::current_timestamp();
         let mut available_wallet_outputs = self
             .outputs
             .values()
+            .filter(|output| filter.allows(&output.id()))
             .filter(|output| {
                 output
                     .inner
@@ -390,7 +396,6 @@ impl WalletState {
                     .zip(current_height)
                     .is_some_and(|(block_info, current_height)| !output.is_locked(block_info.block.height, current_height, current_timestamp, required_confirmations))
             })
-            .filter(|output| !output.is_frozen())
             .filter(|output| {
                 !self
                     .cache

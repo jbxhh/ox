@@ -2,7 +2,6 @@
 
 pub mod account;
 pub mod address;
-pub mod balance;
 pub mod enote;
 pub mod seed;
 pub mod transaction;
@@ -13,14 +12,16 @@ use monero_wallet::{address::SubaddressIndex, transaction::PotentiallyPruned};
 
 use crate::{
     MoneroBytes,
+    util::HexFormatted,
     wallet::{
         TransactionWrapper, Wallet,
         state::{OutgoingPaymentType, WalletOutputWrapper, WalletState},
-        view::transaction::{TransactionBlockInfoView, TransactionViewInput, TransactionViewSpend, TransactionViewSpendType},
+        view::{
+            enote::EnoteView,
+            transaction::{TransactionBlockInfoView, TransactionViewInput, TransactionViewSpend, TransactionViewSpendType},
+        },
     },
 };
-
-type AddressBalances = HashMap<u32, HashMap<u32, (balance::BalanceView, bool)>>;
 
 #[derive(Debug, Clone)]
 pub struct WalletView {
@@ -28,17 +29,18 @@ pub struct WalletView {
     pub restore_height: Option<u32>,
     pub adjusted_restore_height: Option<u32>,
     pub accounts: Vec<account::AccountView>,
+    pub enotes: Vec<enote::EnoteView>,
     pub transactions: Vec<transaction::TransactionView>,
 }
 
 pub(crate) fn wallet_view(state: &WalletState, wallet: &Wallet) -> WalletView {
     let restore_height = wallet.restore_height().or(state.effective_restore_height);
-    let address_balances = address_balances_view(state);
     WalletView {
         current_height: state.current_height(),
         restore_height,
         adjusted_restore_height: adjusted_restore_height(state).or(restore_height),
-        accounts: accounts_view(state, wallet, &address_balances),
+        accounts: accounts_view(state, wallet),
+        enotes: enote_views(state),
         transactions: transaction_views(state, wallet),
     }
 }
@@ -62,14 +64,14 @@ fn adjusted_restore_height(state: &WalletState) -> Option<u32> {
         .min()
 }
 
-fn accounts_view(state: &WalletState, wallet: &Wallet, address_balances: &AddressBalances) -> Vec<account::AccountView> {
+fn accounts_view(state: &WalletState, wallet: &Wallet) -> Vec<account::AccountView> {
     let last_address_index = (state.account_addresses().addresses().len() - 1) as u32;
     (0..=last_address_index)
-        .map(|account_index| account_view(state, wallet, address_balances, account_index))
+        .map(|account_index| account_view(state, wallet, account_index))
         .collect()
 }
 
-fn account_view(state: &WalletState, wallet: &Wallet, address_balances: &AddressBalances, account_index: u32) -> account::AccountView {
+fn account_view(state: &WalletState, wallet: &Wallet, account_index: u32) -> account::AccountView {
     let last_address_index = state
         .account_addresses()
         .addresses()
@@ -80,72 +82,63 @@ fn account_view(state: &WalletState, wallet: &Wallet, address_balances: &Address
         addresses: last_address_index
             .map(|last_address_index| {
                 (0..=last_address_index)
-                    .map(|address_index| address_view(wallet, address_balances, account_index, address_index))
+                    .map(|address_index| address_view(wallet, account_index, address_index))
                     .collect()
             })
             .unwrap_or_default(),
     }
 }
 
-fn address_view(wallet: &Wallet, address_balances: &AddressBalances, account_index: u32, address_index: u32) -> address::AddressView {
-    let (balance, used) = address_balances
-        .get(&account_index)
-        .and_then(|addresses| addresses.get(&address_index))
-        .copied()
-        .unwrap_or_default();
+fn address_view(wallet: &Wallet, account_index: u32, address_index: u32) -> address::AddressView {
     address::AddressView {
         account_index,
         address_index,
         value: wallet
             .address(SubaddressIndex::new(account_index, address_index))
             .to_string(),
-        used,
-        balance,
     }
 }
 
-fn address_balances_view(state: &WalletState) -> AddressBalances {
+fn enote_views(state: &WalletState) -> Vec<enote::EnoteView> {
     let current_height = state.current_height();
     let current_timestamp = crate::current_timestamp();
-    let mut balances: AddressBalances = HashMap::new();
-    for output in state.outputs.values() {
-        let subaddress = output.inner.subaddress();
-        let (account_index, address_index) = subaddress.map_or((0, 0), |subaddress| (subaddress.account(), subaddress.address()));
-        let (balance, used) = balances
-            .entry(account_index)
-            .or_default()
-            .entry(address_index)
-            .or_default();
-        *used = true;
-        if !state
-            .cache
-            .key_image_to_spend_transaction_input
-            .contains_key(&output.cached_key_image)
-        {
-            add_output_to_balance(balance, state, output, current_height, current_timestamp);
-        }
-    }
-    balances
+    let mut enotes = state
+        .outputs
+        .values()
+        .map(|output| enote_view(state, output, current_height, current_timestamp))
+        .collect::<Vec<_>>();
+    enotes.sort_by_key(|enote| (enote.height.unwrap_or(u32::MAX), enote.id.transaction_hash, enote.id.output_index));
+    enotes
 }
 
-fn add_output_to_balance(balance: &mut balance::BalanceView, state: &WalletState, output: &WalletOutputWrapper, current_height: Option<u32>, current_timestamp: u64) {
-    let amount = output.inner.commitment().amount;
-    balance.total += amount;
-    if output.is_frozen() {
-        balance.frozen += amount;
-        return;
-    }
-    let block_height = state.transactions[&output.inner.transaction()]
+fn enote_view(state: &WalletState, output: &WalletOutputWrapper, current_height: Option<u32>, current_timestamp: u64) -> EnoteView {
+    let transaction_hash = output.inner.transaction();
+    let block_height = state.transactions[&transaction_hash]
         .block_info
         .map(|block_info| block_info.block.height);
-    let required_confirmations = state.required_confirmations(&output.inner.transaction());
-    if block_height
+    let required_confirmations = state.required_confirmations(&transaction_hash);
+    let is_spent = state
+        .cache
+        .key_image_to_spend_transaction_input
+        .contains_key(&output.cached_key_image);
+    let is_unlocked = block_height
         .zip(current_height)
-        .is_none_or(|(block_height, current_height)| output.is_locked(block_height, current_height, current_timestamp, required_confirmations))
-    {
-        balance.pending += amount;
-    } else {
-        balance.unlocked += amount;
+        .is_some_and(|(block_height, current_height)| !output.is_locked(block_height, current_height, current_timestamp, required_confirmations));
+    let (account_index, address_index) = output
+        .inner
+        .subaddress()
+        .map_or((0, 0), |subaddress| (subaddress.account(), subaddress.address()));
+    EnoteView {
+        id: output.id(),
+        account_index,
+        address_index,
+        amount: output.inner.commitment().amount,
+        is_coinbase: state.is_coinbase(&transaction_hash),
+        is_spent,
+        is_unlocked,
+        height: block_height,
+        global_output_index: output.inner.index_on_blockchain(),
+        public_key: HexFormatted::borrowed(&output.inner.key().compress().to_bytes()).to_string(),
     }
 }
 

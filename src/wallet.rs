@@ -30,6 +30,7 @@ use crate::wallet::scan::create_scanner;
 use crate::wallet::scan::process_scan_result;
 use crate::wallet::scan::process_transaction;
 use crate::wallet::secrets::{WalletSecrets, WalletSeed};
+pub use crate::wallet::state::EnoteId;
 pub use crate::wallet::state::OutgoingPayment;
 use crate::wallet::state::OutgoingPaymentType;
 pub use crate::wallet::state::OutgoingTransfer;
@@ -51,7 +52,7 @@ use monero_wallet::{
 };
 use monero_wallet_util::seed::Seed;
 use rand::RngCore;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -121,6 +122,8 @@ pub enum WalletError {
     NotSynced,
     #[error("Not enough funds: {available} available, {required} required")]
     NotEnoughFunds { available: u64, required: u64 },
+    #[error("Selected enotes are not available for spending: {0:?}")]
+    UnavailableEnotes(Vec<EnoteId>),
     #[error("Failed to fetch fee rate: {0}")]
     Fee(#[from] FeeError),
     #[error("Failed to select decoys: {0}")]
@@ -158,6 +161,24 @@ pub struct Payment {
     pub amount: u64,
 }
 
+#[derive(Debug, Clone, Default)]
+pub enum EnoteFilter {
+    #[default]
+    All,
+    Only(HashSet<EnoteId>),
+    Except(HashSet<EnoteId>),
+}
+
+impl EnoteFilter {
+    pub(crate) fn allows(&self, id: &EnoteId) -> bool {
+        match self {
+            EnoteFilter::All => true,
+            EnoteFilter::Only(enotes) => enotes.contains(id),
+            EnoteFilter::Except(enotes) => !enotes.contains(id),
+        }
+    }
+}
+
 // everything a send needs from the wallet state, taken at once so that the state lock isn't held
 // while fetching fees and decoys from the daemon
 struct SendSnapshot {
@@ -166,10 +187,24 @@ struct SendSnapshot {
 }
 
 impl SendSnapshot {
-    async fn capture(wallet: &Wallet, account_index: u32) -> Result<Self, WalletError> {
+    async fn capture(wallet: &Wallet, account_index: u32, filter: &EnoteFilter) -> Result<Self, WalletError> {
         let state = wallet.read_state().await;
         let current_height = state.current_height().ok_or(WalletError::NotSynced)?;
-        let available_wallet_outputs = state.find_available_wallet_outputs(account_index);
+        let available_wallet_outputs = state.find_available_wallet_outputs(account_index, filter);
+        if let EnoteFilter::Only(enotes) = filter {
+            let available_enotes = available_wallet_outputs
+                .iter()
+                .map(EnoteId::from)
+                .collect::<HashSet<_>>();
+            let unavailable_enotes = enotes
+                .iter()
+                .filter(|id| !available_enotes.contains(id))
+                .copied()
+                .collect::<Vec<_>>();
+            if !unavailable_enotes.is_empty() {
+                return Err(WalletError::UnavailableEnotes(unavailable_enotes));
+            }
+        }
         Ok(Self {
             current_height,
             available_wallet_outputs,
@@ -356,12 +391,12 @@ impl Wallet {
         self.state.read().await.current_height()
     }
 
-    pub async fn create_transaction(&self, daemon: Daemon, account_index: u32, payments: Vec<Payment>, fee_priority: FeePriority) -> Result<(SignableTransaction, OutgoingTransfer), WalletError> {
+    pub async fn create_transaction(&self, daemon: Daemon, account_index: u32, payments: Vec<Payment>, fee_priority: FeePriority, filter: &EnoteFilter) -> Result<(SignableTransaction, OutgoingTransfer), WalletError> {
         let network = self.network();
         for payment in &payments {
             ensure_payment_network(network, &payment.address)?;
         }
-        let send_snapshot = SendSnapshot::capture(self, account_index).await?;
+        let send_snapshot = SendSnapshot::capture(self, account_index, filter).await?;
         self.create_transaction_inner(daemon, account_index, send_snapshot, payments, fee_priority)
             .await
     }
@@ -421,9 +456,9 @@ impl Wallet {
         }
     }
 
-    pub async fn create_sweep_transaction(&self, daemon: Daemon, account_index: u32, address: MoneroAddress, fee_priority: FeePriority) -> Result<(SignableTransaction, OutgoingTransfer), WalletError> {
+    pub async fn create_sweep_transaction(&self, daemon: Daemon, account_index: u32, address: MoneroAddress, fee_priority: FeePriority, filter: &EnoteFilter) -> Result<(SignableTransaction, OutgoingTransfer), WalletError> {
         ensure_payment_network(self.network(), &address)?;
-        let send_snapshot = SendSnapshot::capture(self, account_index).await?;
+        let send_snapshot = SendSnapshot::capture(self, account_index, filter).await?;
         self.create_sweep_transaction_inner(daemon, send_snapshot, address, fee_priority)
             .await
     }
