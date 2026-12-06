@@ -6,7 +6,7 @@ use clap::Parser;
 use monfluo_oxide::{
     monero_wallet::{address::MoneroAddress, interface::FeePriority},
     transport::MonfluoTransport,
-    wallet::{Daemon, Payment, TransactionWrapper, Wallet, WalletSyncState},
+    wallet::{Daemon, EnoteFilter, Payment, TransactionWrapper, Wallet, WalletSyncState},
 };
 
 use crate::command::wallet::MonfluoObserver;
@@ -90,10 +90,10 @@ impl Session {
             SessionCommands::Balance => {
                 let wallet_view = self.wallet.wallet_view().await;
                 let total = wallet_view
-                    .accounts
+                    .enotes
                     .iter()
-                    .flat_map(|account_view| &account_view.addresses)
-                    .map(|address_view| address_view.balance.total)
+                    .filter(|enote| !enote.is_spent)
+                    .map(|enote| enote.amount)
                     .sum::<u64>();
                 println!("Balance: {}", monfluo_oxide::util::atomic_units_to_big_decimal(total));
             }
@@ -130,6 +130,7 @@ impl Session {
                             amount,
                         }],
                         FeePriority::Normal,
+                        &EnoteFilter::All,
                     )
                     .await
                 {

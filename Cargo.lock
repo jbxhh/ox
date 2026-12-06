@@ -1888,7 +1888,7 @@ dependencies = [
 [[package]]
 name = "monfluo-oxide"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monfluo-oxide?branch=master#2aa110d4f6a47f7825bafea5db51dec538a9691a"
+source = "git+https://codeberg.org/Monfluo/monfluo-oxide?branch=master#f522bf360a1aeeaf489b4f2fe2d6326520807875"
 dependencies = [
  "bigdecimal",
  "chrono",

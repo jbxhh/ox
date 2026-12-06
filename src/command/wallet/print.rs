@@ -1,3 +1,4 @@
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use monfluo_oxide::{monero_wallet::address::SubaddressIndex, util::HexFormatted};
@@ -22,6 +23,17 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
             println!("Second address: {}", wallet.address(SubaddressIndex::new(0, 1)));
             let wallet_view = wallet.wallet_view().await;
             println!("Current height: {:?}", wallet_view.current_height);
+            let used_addresses = wallet_view
+                .enotes
+                .iter()
+                .map(|enote| (enote.account_index, enote.address_index))
+                .collect::<HashSet<_>>();
+            let mut address_amounts: HashMap<(u32, u32), u64> = HashMap::new();
+            for enote in wallet_view.enotes.iter().filter(|enote| !enote.is_spent) {
+                *address_amounts
+                    .entry((enote.account_index, enote.address_index))
+                    .or_default() += enote.amount;
+            }
             println!(">>>>>>>>>> Accounts >>>>>>>>>>");
             for account_view in wallet_view.accounts {
                 println!("Account #{}", account_view.account_index);
@@ -29,7 +41,7 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
                     .addresses
                     .iter()
                     .enumerate()
-                    .rfind(|(_index, address)| address.used)
+                    .rfind(|(_index, address)| used_addresses.contains(&(address.account_index, address.address_index)))
                     .map(|(index, _address)| index)
                     .unwrap_or(0);
                 for address_view in account_view
@@ -38,7 +50,8 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
                     .take(last_used_address + 1)
                 {
                     println!("Address #{}.{}: {}", address_view.account_index, address_view.address_index, address_view.value);
-                    println!("Used: {}, amount: {}", address_view.used, monfluo_oxide::util::atomic_units_to_big_decimal(address_view.balance.total));
+                    let key = (address_view.account_index, address_view.address_index);
+                    println!("Used: {}, amount: {}", used_addresses.contains(&key), monfluo_oxide::util::atomic_units_to_big_decimal(address_amounts.get(&key).copied().unwrap_or_default()));
                 }
             }
             println!("<<<<<<<<<<");
