@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="toast_bad_password">كلمة سر غير صحيحة!</string>
+    <string name="toast_bad_password">كلمة سر غير صحيحة</string>
     <string name="toast_new_account_created">أُنشئ حساب جديد</string>
     <string name="toast_account_selected">غُيّر الحساب إلى %1$d</string>
     <string name="service_notification_close_wallet_action">أغلِق المحفطة</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="toast_bad_password">Kata sandi salah!</string>
+    <string name="toast_bad_password">Kata sandi salah</string>
     <string name="toast_freezing_enotes">Membekukan enotes</string>
     <string name="toast_thawing_enotes">Mencairkan enotes</string>
     <string name="toast_new_account_created">Akun baru berhasil dibuat</string>
@@ -45,7 +45,7 @@
     <string name="enter_password">Masukkan kata-sandi</string>
     <string name="receive">Menerima</string>
     <string name="sending_tx">Mengirim transaksi…</string>
-    <string name="sent_tx">Transaksi berhasil dikirim!</string>
+    <string name="sent_tx">Transaksi berhasil dikirim</string>
     <string name="application_logo">Logo aplikasi</string>
     <string name="settings">Pengaturan</string>
     <string name="wallet">Dompet</string>

@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -24,7 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.monfluo.wallet.android.MoneroApplication
+import kotlinx.coroutines.withContext
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.data.defaultLanguage
 import org.monfluo.wallet.android.data.getDescriptionResourceId
@@ -318,14 +319,90 @@ class ActivityWalletCreate : ActivityBase() {
             Toast.makeText(this, getString(R.string.toast_blank_wallet_name), Toast.LENGTH_SHORT).show()
             return
         }
-        lifecycleScope.launch(Dispatchers.IO) {
-            viewModel.createOrImportWallet(
-                this@ActivityWalletCreate,
-                walletName,
-                walletSeed,
-                restoreHeightText,
-            )
+        val password = viewModel.password.value ?: return
+        val confirmedPassword = viewModel.confirmedPassphrase.value ?: return
+        if (password.isNotEmpty() && password != confirmedPassword) {
+            Toast.makeText(this, getString(R.string.invalid_confirmed_password), Toast.LENGTH_SHORT).show()
+            return
         }
+        val selection = viewModel.seedSelection.value ?: SeedSelection(null, null)
+        val seed = walletSeed.takeIf { it.isNotBlank() }?.let { decodeSeed(it, selection) }
+        if (walletSeed.isNotBlank()) {
+            if (seed == null) {
+                Toast.makeText(this, getString(R.string.toast_bad_seed), Toast.LENGTH_SHORT).show()
+                return
+            }
+            if (seed.type == SeedType.Polyseed && Monfluo.isEncryptedPolyseed(walletSeed)) {
+                Toast.makeText(this, getString(R.string.activity_wallet_create_wallet_encrypted_polyseed_toast), Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+        val restoreHeight =
+            if (seed == null || restoreHeightText.isBlank()) {
+                null
+            } else {
+                val parsed = restoreHeightText.toIntOrNull()
+                if (parsed == null || parsed < 0) {
+                    Toast.makeText(this, getString(R.string.invalid_restore_height), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                parsed
+            }
+        val offset = viewModel.seedOffsetPassphrase.value?.takeIf { it.isNotEmpty() }
+        val walletRoot = Helper.getWalletRoot(this).absolutePath
+        val network = viewModel.networkType.value!!
+
+        viewModel.creatingWallet.value = true
+        lifecycleScope.launch {
+            val walletId =
+                try {
+                    withContext(Dispatchers.IO) {
+                        if (seed == null) {
+                            Monfluo.createWallet(walletRoot, network, walletName, password, createLanguage(selection), null)
+                        } else {
+                            Monfluo.restoreWallet(walletRoot, network, walletName, password, seed, offset, restoreHeight)
+                        }
+                    }
+                } catch (e: RuntimeException) {
+                    viewModel.creatingWallet.value = false
+                    Toast
+                        .makeText(
+                            this@ActivityWalletCreate,
+                            getString(if (seed == null) R.string.toast_wallet_create_failed else R.string.toast_wallet_restore_failed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    return@launch
+                }
+            Toast
+                .makeText(
+                    this@ActivityWalletCreate,
+                    getString(if (seed == null) R.string.toast_wallet_created else R.string.toast_wallet_restored),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            setResult(
+                Activity.RESULT_OK,
+                Intent().apply {
+                    putExtra(Constants.EXTRA_WALLET_ID, walletId)
+                    putExtra(Constants.EXTRA_WALLET_PASSWORD, password)
+                },
+            )
+            finish()
+        }
+    }
+
+    private fun decodeSeed(
+        walletSeed: String,
+        selection: SeedSelection,
+    ): Seed<*>? =
+        when (selection.type) {
+            null -> MoneroSeed.fromMnemonic(walletSeed, null) ?: Polyseed.fromMnemonic(walletSeed, null)
+            SeedType.Monero -> MoneroSeed.fromMnemonic(walletSeed, selection.language as? MoneroSeedLanguage)
+            SeedType.Polyseed -> Polyseed.fromMnemonic(walletSeed, selection.language as? PolyseedLanguage)
+        }
+
+    private fun createLanguage(selection: SeedSelection): SeedLanguage {
+        val type = selection.type ?: SeedType.Monero
+        return selection.language ?: type.defaultLanguage()
     }
 
     private fun getWalletNameSuggestion(): String {
@@ -382,7 +459,7 @@ internal class CreateWalletViewModel : ViewModel() {
     val confirmedPassphrase = MutableLiveData("")
     val seed = MutableLiveData("")
     val seedOffsetPassphrase = MutableLiveData("")
-    private val creatingWallet = MutableLiveData(false)
+    val creatingWallet = MutableLiveData(false)
 
     val enableButton =
         combineLiveDatas(
@@ -406,120 +483,5 @@ internal class CreateWalletViewModel : ViewModel() {
         val current = seedSelection.value ?: return
         if (current.type == null) return
         seedSelection.value = current.copy(language = language)
-    }
-
-    fun createOrImportWallet(
-        activity: ActivityWalletCreate,
-        walletName: String,
-        walletSeed: String,
-        restoreHeightText: String,
-    ) {
-        val password = password.value ?: return
-        val confirmedPassword = confirmedPassphrase.value ?: return
-        val selection = seedSelection.value ?: SeedSelection(null, null)
-
-        val application = activity.application as MoneroApplication
-        creatingWallet.postValue(true)
-
-        if (password.isNotEmpty()) {
-            if (password != confirmedPassword) {
-                creatingWallet.postValue(false)
-                activity.runOnUiThread {
-                    Toast
-                        .makeText(
-                            activity,
-                            application.getString(R.string.invalid_confirmed_password),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                }
-                return
-            }
-        }
-
-        if (walletSeed.isNotBlank()) {
-            val seed = decodeSeed(walletSeed, selection)
-            if (seed == null) {
-                creatingWallet.postValue(false)
-                activity.runOnUiThread {
-                    Toast
-                        .makeText(
-                            activity,
-                            application.getString(R.string.toast_bad_seed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                }
-                return
-            }
-            if (seed.type == SeedType.Polyseed && Monfluo.isEncryptedPolyseed(walletSeed)) {
-                creatingWallet.postValue(false)
-                activity.runOnUiThread {
-                    Toast
-                        .makeText(
-                            activity,
-                            application.getString(R.string.activity_wallet_create_wallet_encrypted_polyseed_toast),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                }
-                return
-            }
-            val restoreHeight =
-                if (restoreHeightText.isBlank()) {
-                    null
-                } else {
-                    val parsed = restoreHeightText.toIntOrNull()
-                    if (parsed == null || parsed < 0) {
-                        creatingWallet.postValue(false)
-                        activity.runOnUiThread {
-                            Toast
-                                .makeText(
-                                    activity,
-                                    application.getString(R.string.invalid_restore_height),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                        }
-                        return
-                    }
-                    parsed
-                }
-            val offset = seedOffsetPassphrase.value?.takeIf { it.isNotEmpty() }
-            Monfluo.restoreWallet(Helper.getWalletRoot(activity).absolutePath, networkType.value!!, walletName, password, seed, offset, restoreHeight)
-
-            activity.runOnUiThread {
-                Toast
-                    .makeText(
-                        activity,
-                        "Wallet restored!",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-            }
-        } else {
-            Monfluo.createWallet(Helper.getWalletRoot(activity).absolutePath, networkType.value!!, walletName, password, createLanguage(selection), null)
-
-            activity.runOnUiThread {
-                Toast
-                    .makeText(
-                        activity,
-                        "Wallet created!",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-            }
-        }
-
-        activity.finish()
-    }
-
-    private fun decodeSeed(
-        walletSeed: String,
-        selection: SeedSelection,
-    ): Seed<*>? =
-        when (selection.type) {
-            null -> MoneroSeed.fromMnemonic(walletSeed, null) ?: Polyseed.fromMnemonic(walletSeed, null)
-            SeedType.Monero -> MoneroSeed.fromMnemonic(walletSeed, selection.language as? MoneroSeedLanguage)
-            SeedType.Polyseed -> Polyseed.fromMnemonic(walletSeed, selection.language as? PolyseedLanguage)
-        }
-
-    private fun createLanguage(selection: SeedSelection): SeedLanguage {
-        val type = selection.type ?: SeedType.Monero
-        return selection.language ?: type.defaultLanguage()
     }
 }

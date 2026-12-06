@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -28,11 +29,11 @@ import kotlin.math.max
 class ActivityWalletList : ActivityBase() {
     private val startActivityToCreateWallet =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == 0) {
+            if (result.resultCode == Activity.RESULT_CANCELED) {
                 Timber.i("Activity for creating wallet returned result code 0")
             } else {
                 Timber.i("Activity for creating wallet returned non-zero result code, finishing current activity")
-                setResult(1, result.data)
+                setResult(Activity.RESULT_OK, result.data)
                 finish()
             }
         }
@@ -72,7 +73,7 @@ class ActivityWalletList : ActivityBase() {
                                         Timber.i("Correct password submitted for wallet, finishing current activity")
                                         self.dismiss()
                                         setResult(
-                                            1,
+                                            Activity.RESULT_OK,
                                             Intent().apply {
                                                 putExtra(Constants.EXTRA_WALLET_ID, wallet.id)
                                                 putExtra(Constants.EXTRA_WALLET_NAME, wallet.name)

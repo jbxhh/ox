@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -20,10 +21,6 @@ import timber.log.Timber
 import kotlin.math.max
 
 class ActivityContactList : ActivityMonero() {
-    companion object {
-        const val RESULT_OK: Int = 1
-    }
-
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -41,7 +38,7 @@ class ActivityContactList : ActivityMonero() {
                 ) {
                     Timber.i("Contact selected, setting result and finishing activity")
                     setResult(
-                        RESULT_OK,
+                        Activity.RESULT_OK,
                         Intent().apply {
                             putExtra(Constants.EXTRA_CONTACT, contact)
                         },

@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
@@ -21,7 +22,7 @@ import timber.log.Timber
 class ActivityStart : ActivityBase() {
     private val startActivityToOpenWallet =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == 0) {
+            if (result.resultCode == Activity.RESULT_CANCELED) {
                 Timber.i("Activity started to open wallet returned result code 0, finishing current activity")
                 finish()
             } else {

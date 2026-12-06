@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -49,11 +50,14 @@ import kotlin.math.max
 class ActivitySend : ActivityMonero() {
     private val startActivityToSendPendingTransaction =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == 0) {
+            if (result.resultCode == Activity.RESULT_CANCELED) {
                 Timber.i("Activity started to send pending transaction returned result code 0, doing nothing")
-            } else if (result.resultCode == ActivityTransactionPending.RESULT_OK) {
+            } else if (result.resultCode == Activity.RESULT_OK) {
                 Timber.i("Activity started to send pending transaction returned RESULT_OK, finishing current activity")
                 finish()
+            } else if (result.resultCode == ActivityTransactionPending.RESULT_NO_PENDING_TRANSACTION) {
+                Timber.w("Activity started to send pending transaction returned RESULT_NO_PENDING_TRANSACTION")
+                Toast.makeText(this, getString(R.string.activity_send_no_pending_transaction_toast), Toast.LENGTH_SHORT).show()
             } else {
                 Timber.e("Activity started to send pending transaction returned non-successful exit code: ${result.resultCode}")
             }
@@ -72,13 +76,13 @@ class ActivitySend : ActivityMonero() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             Timber.d("Select contact callback received")
             val contact = result.data?.extras?.getParcelable<Contact>(Constants.EXTRA_CONTACT)
-            if (contact == null) {
+            if (result.resultCode != Activity.RESULT_OK || contact == null) {
                 Timber.i("Activity started to send select contact returned no contact")
-            } else {
-                val contactIndex = viewModel.contactIndex
-                Timber.i("Inserting contact at position $contactIndex")
-                adapterTransactionDestination.insertContact(contact, contactIndex)
+                return@registerForActivityResult
             }
+            val contactIndex = viewModel.contactIndex
+            Timber.i("Inserting contact at position $contactIndex")
+            adapterTransactionDestination.insertContact(contact, contactIndex)
         }
 
     private val startActivityToScanTransactionDestination =

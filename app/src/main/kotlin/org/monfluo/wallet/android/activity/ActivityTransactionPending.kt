@@ -1,5 +1,6 @@
 package org.monfluo.wallet.android.activity
 
+import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
@@ -22,8 +23,7 @@ import kotlin.math.max
 
 class ActivityTransactionPending : ActivityMonero() {
     companion object {
-        const val RESULT_OK: Int = 1
-        const val RESULT_NO_PENDING_TRANSACTION: Int = 2
+        const val RESULT_NO_PENDING_TRANSACTION: Int = Activity.RESULT_FIRST_USER
     }
 
     private lateinit var pendingTransaction: TransactionView
@@ -106,7 +106,7 @@ class ActivityTransactionPending : ActivityMonero() {
             if (success) {
                 Timber.i("Pending transaction sent successfully, finishing activity")
                 Toast.makeText(this, getString(R.string.sent_tx), Toast.LENGTH_SHORT).show()
-                setResult(RESULT_OK)
+                setResult(Activity.RESULT_OK)
                 finish()
             } else {
                 Timber.i("Pending transaction was not sent")
