@@ -36,7 +36,6 @@ use crate::wallet::state::OutgoingPaymentType;
 pub use crate::wallet::state::OutgoingTransfer;
 pub use crate::wallet::state::TransactionWrapper;
 use crate::wallet::state::WalletState;
-use chrono::NaiveDateTime;
 use curve25519_dalek::constants::ED25519_BASEPOINT_TABLE;
 use monero_daemon_rpc::MoneroDaemon;
 use monero_wallet::OutputWithDecoys;
@@ -84,16 +83,6 @@ pub struct Wallet {
 pub struct WalletInfo {
     pub id: String,
     pub name: String,
-}
-
-#[derive(Debug, Copy, Clone)]
-pub enum WalletStatus {
-    NotConnected,
-    Connecting,
-    Connected,
-    StartingSynchronization,
-    Synchronizing { target: u32, updated_at: NaiveDateTime },
-    Synchronized { finished_at: NaiveDateTime },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -213,6 +202,7 @@ impl SendSnapshot {
 }
 
 impl Wallet {
+    #[expect(clippy::too_many_arguments)]
     pub async fn create<P: AsRef<Path>>(monfluo_directory: P, network: Network, name: &str, password: &str, seed: Seed, seed_offset_passphrase: Option<&str>, restore_height: Option<u32>, birthday: u64) -> Result<String, WalletError> {
         let mut key = seed.key();
         if let Some(seed_offset_passphrase) = seed_offset_passphrase

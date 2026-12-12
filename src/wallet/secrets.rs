@@ -141,12 +141,16 @@ where
     D: Deserializer<'de>,
 {
     let hex: Zeroizing<String> = Zeroizing::new(String::deserialize(deserializer)?);
-    let bytes: Zeroizing<Vec<u8>> = crate::util::hex_to_bytes(&hex).unwrap();
-    let bytes: Zeroizing<MoneroBytes> = Zeroizing::new((&**bytes).try_into().unwrap());
+    let bytes: Zeroizing<Vec<u8>> = crate::util::hex_to_bytes(&hex).expect("Failed to convert scalar hex to bytes");
+    let bytes: Zeroizing<MoneroBytes> = Zeroizing::new(
+        (&**bytes)
+            .try_into()
+            .expect("Failed to convert scalar byters to monero bytes"),
+    );
     let scalar: Zeroizing<Scalar> = Zeroizing::new(Scalar::from(
         curve25519_dalek::Scalar::from_canonical_bytes(*bytes)
             .into_option()
-            .unwrap(),
+            .expect("Failed to create scalar from canonical bytes"),
     ));
     Ok(scalar)
 }

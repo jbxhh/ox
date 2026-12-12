@@ -1,18 +1,20 @@
 use std::{collections::HashMap, future::Future, pin::pin, sync::Arc};
 
 use futures_util::future::{Either, select};
+use monero_wallet::Scanner;
 use tokio::sync::Notify;
 
 use monero_daemon_rpc::MoneroDaemon;
 use monero_interface::ProvidesUnvalidatedBlockchain;
 use monero_wallet::{
+    ScanError, Timelocked,
     address::Network,
     interface::{BlocksRequest, InterfaceError, MempoolTransaction, NodeInfo, ProvidesNodeInfo, ScannableBlock, UnvalidatedScannableBlocksWithMempool},
 };
 use tracing::{debug, info, warn};
 
 use crate::{
-    current_timestamp,
+    MoneroBytes, current_timestamp,
     transport::MonfluoTransport,
     util::HexFormatted,
     wallet::{
@@ -25,12 +27,43 @@ use crate::{
 const BIRTHDAY_SAFETY_MARGIN: u64 = 30 * 24 * 60 * 60 * 1000;
 const RESTORE_HEIGHT_ESTIMATION_STEP: u32 = 1000;
 
+macro_rules! fatal_sync_error {
+    ($observer:expr, $fmt:expr) => {{
+        $observer.observe(WalletSyncState::Failed {
+            timestamp: current_timestamp(),
+            error: SyncError::Fatal {
+                error: $fmt.to_owned(),
+            },
+        });
+        return;
+    }};
+    ($observer:expr, $fmt:expr, $($arg:tt)*) => {{
+        $observer.observe(WalletSyncState::Failed {
+            timestamp: current_timestamp(),
+            error: SyncError::Fatal {
+                error: format!($fmt, $($arg)*),
+            },
+        });
+        return;
+    }};
+}
+
+macro_rules! unwrap_result_or_fatal {
+    ($observer:expr, $result:expr) => {
+        match $result {
+            Ok(value) => value,
+            Err(error) => fatal_sync_error!($observer, "{}", error),
+        }
+    };
+}
+
 #[derive(Debug)]
 pub enum SyncError {
     CouldNotFetchNodeInfo { error: InterfaceError },
     NodeNotSynced { node_info: NodeInfo },
     CouldNotFetchBlocks { error: InterfaceError },
     WrongNodeNetwork { nettype: String, wallet_network: Network },
+    Fatal { error: String },
 }
 
 #[derive(Debug)]
@@ -41,6 +74,13 @@ pub enum WalletSyncState {
     Finished { timestamp: u64, height: u32 },
     Cancelled { timestamp: u64 },
     Failed { timestamp: u64, error: SyncError },
+}
+
+struct ScanResult {
+    block_number: u32,
+    block_hash: MoneroBytes,
+    timelocked: Timelocked,
+    transactions: HashMap<MoneroBytes, TransactionWrapper>,
 }
 
 pub trait WalletSyncObserver {
@@ -69,21 +109,79 @@ fn make_blocks_request(network: Network, blockchain: &Blockchain) -> BlocksReque
     BlocksRequest::from_hashes(genesis, hashes)
 }
 
-async fn get_height_from_birthday(daemon: &MoneroDaemon<MonfluoTransport>, network: Network, birthday: u64, cancel: &Notify) -> Option<u32> {
+async fn get_height_from_birthday(daemon: &MoneroDaemon<MonfluoTransport>, network: Network, birthday: u64, cancel: &Notify) -> Result<Option<u32>, String> {
     let constants = crate::get_network_constants(network);
     let mut restore_height_estimation = constants.fork_block + ((birthday - constants.fork_timestamp - BIRTHDAY_SAFETY_MARGIN) / crate::TARGET_BLOCK_TIME) as u32 - constants.rollback_adjustment.unwrap_or(0);
     loop {
-        let block = race(cancel, daemon.block_by_number(restore_height_estimation as usize))
-            .await?
-            .unwrap_or_else(|_| panic!("Failed to fetch block {} while estimating restore height from birthday {} on network {}", restore_height_estimation, birthday, network));
+        let block = match race(cancel, daemon.block_by_number(restore_height_estimation as usize)).await {
+            Some(Ok(block)) => block,
+            Some(Err(e)) => return Err(format!("Failed to fetch block {} while estimating restore height from birthday {} on network {}: {}", restore_height_estimation, birthday, network, e)),
+            None => return Ok(None),
+        };
         let block_timestamp = block.header.timestamp * 1000;
         if block_timestamp < birthday {
             info!("Estimated birthday {} on network {} to correspond to restore height {}", birthday, network, restore_height_estimation);
-            return Some(restore_height_estimation);
+            return Ok(Some(restore_height_estimation));
         }
         warn!("Estimated restore height for birthday {} on network {} was {}, but the block at that height has timestamp {}", birthday, network, restore_height_estimation, block_timestamp);
         restore_height_estimation -= RESTORE_HEIGHT_ESTIMATION_STEP;
     }
+}
+
+#[cfg(not(feature = "rayon"))]
+fn scan_blocks(scanner: &Scanner, blocks: Vec<ScannableBlock>) -> Result<Vec<ScanResult>, ScanError> {
+    blocks
+        .into_iter()
+        .map(|block| scan_block(scanner, block))
+        .collect()
+}
+
+#[cfg(feature = "rayon")]
+fn scan_blocks(scanner: &Scanner, blocks: Vec<ScannableBlock>) -> Result<Vec<ScanResult>, ScanError> {
+    use rayon::prelude::*;
+
+    blocks
+        .into_par_iter()
+        .map(|block| scan_block(scanner, block))
+        .collect()
+}
+
+fn scan_block(scanner: &Scanner, block: ScannableBlock) -> Result<ScanResult, ScanError> {
+    let block_number = block.block.number() as u32;
+    let block_hash = block.block.hash();
+    debug!("Scanning block at height {} with hash {}", block_number, HexFormatted::borrowed(&block_hash));
+
+    let block_timestamp = block.block.header.timestamp * 1000;
+    let transaction_block_info = Some(TransactionBlockInfo {
+        block: BlockIdentifier::new(block_number, block_hash),
+        timestamp: block_timestamp,
+    });
+    let transactions = block
+        .block
+        .transactions
+        .iter()
+        .zip(block.transactions.iter())
+        .map(|(transaction_hash, transaction)| {
+            (
+                *transaction_hash,
+                TransactionWrapper {
+                    inner: transaction.clone(),
+                    hash: *transaction_hash,
+                    block_info: transaction_block_info,
+                    first_seen_timestamp: block_timestamp,
+                    outgoing_transfer: None,
+                },
+            )
+        })
+        .collect::<HashMap<_, _>>();
+    let timelocked = scanner.scan(block.clone())?;
+
+    Ok(ScanResult {
+        block_number,
+        block_hash,
+        timelocked,
+        transactions,
+    })
 }
 
 async fn fetch_blocks(daemon: Arc<MoneroDaemon<MonfluoTransport>>, blocks_request: BlocksRequest, pool_info_since: u64) -> Result<monero_wallet::interface::UnvalidatedScannableBlocksWithMempool, monero_wallet::interface::InterfaceError> {
@@ -107,7 +205,7 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
         current_height: wallet_initial_height,
     });
 
-    let mut scanner = create_scanner(&*wallet.read_state().await, wallet);
+    let scanner = create_scanner(&*wallet.read_state().await, wallet);
     let node_info = match race(cancel, daemon.node_info()).await {
         Some(Ok(node_info)) => node_info,
         Some(Err(e)) => {
@@ -146,7 +244,7 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
         Some(wallet_initial_height) => wallet_initial_height,
         None => {
             info!("Wallet has no known restore height");
-            match get_height_from_birthday(&daemon, network, birthday, cancel).await {
+            match unwrap_result_or_fatal!(observer, get_height_from_birthday(&daemon, network, birthday, cancel).await) {
                 Some(restore_height) => {
                     let mut state = wallet.write_state().await;
                     state.effective_restore_height = Some(restore_height);
@@ -181,7 +279,7 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
         let Some(blocks_with_mempool) = race(cancel, &mut current_handle).await else {
             return cancelled(&mut observer);
         };
-        let blocks_with_mempool = match blocks_with_mempool.expect("Failed to spawn block fetching task") {
+        let blocks_with_mempool = match unwrap_result_or_fatal!(observer, blocks_with_mempool.map_err(|e| format!("Failed to spawn block fetching task: {e}"))) {
             Ok(blocks) => blocks,
             Err(e) => {
                 observer.observe(WalletSyncState::Failed {
@@ -216,21 +314,27 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
             info!("Fetched 0 blocks, stopping sync");
         } else {
             let last_local_blockchain_block = blockchain.last().copied();
-            let first_block = blocks
-                .first()
-                .expect("Failed to get first block after checking that blocks vec is not empty");
+            let first_block = unwrap_result_or_fatal!(
+                observer,
+                blocks
+                    .first()
+                    .ok_or("Failed to get first block after checking that blocks vec is not empty")
+            );
             let first_block_height = first_block.block.number() as u32;
-            let last_block_height = blocks
-                .last()
-                .expect("Failed to get last block after checking that blocks vec is not empty")
-                .block
-                .number() as u32;
+            let last_block_height = unwrap_result_or_fatal!(
+                observer,
+                blocks
+                    .last()
+                    .ok_or("Failed to get last block after checking that blocks vec is not empty")
+            )
+            .block
+            .number() as u32;
             info!("Fetched {} blocks with heights {}-{}", blocks.len(), first_block_height, last_block_height);
             // when there are blocks to sync, the first returned block is the same as the last block in our blockchain unless re-org happened
             if let Some(last_blockchain_block_hash) = last_local_blockchain_block
                 && last_blockchain_block_hash != first_block.block.hash()
             {
-                panic!("TODO: re-orgs are not supported. First daemon block hash: {}, our last block hash: {}", HexFormatted::borrowed(&first_block.block.hash()), HexFormatted::borrowed(&last_blockchain_block_hash));
+                fatal_sync_error!(observer, "Re-orgs are not supported. First daemon block hash: {}, our last block hash: {}", HexFormatted::borrowed(&first_block.block.hash()), HexFormatted::borrowed(&last_blockchain_block_hash));
             }
             if (last_block_height as u64) < current_height - 1 {
                 info!("Spawning next block fetching task");
@@ -252,15 +356,10 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
                 info!("Fetched last block, stopping sync");
             }
 
-            for block in blocks
+            let blocks = blocks
                 .into_iter()
                 .skip_while(|block| Some(block.block.hash()) == last_local_blockchain_block)
-            {
-                let block_number = block.block.number() as u32;
-                let block_hash = block.block.hash();
-                debug!("Processing block at height {} with hash {}", block_number, HexFormatted::borrowed(&block_hash));
-
-                let block = ScannableBlock {
+                .map(|block| ScannableBlock {
                     block: block.block,
                     transactions: block
                         .transactions
@@ -268,40 +367,24 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
                         .map(|tx| tx.as_ref().clone())
                         .collect(),
                     output_index_for_first_ringct_output: block.output_index_for_first_ringct_output,
-                };
+                })
+                .collect();
+            let scan_results = unwrap_result_or_fatal!(observer, scan_blocks(&scanner, blocks).map_err(|e| format!("Failed to scan blocks: {e}")));
 
-                let block_timestamp = block.block.header.timestamp * 1000;
-                let transaction_block_info = Some(TransactionBlockInfo {
-                    block: BlockIdentifier::new(block_number, block_hash),
-                    timestamp: block_timestamp,
-                });
-                let transactions = block
-                    .block
-                    .transactions
-                    .iter()
-                    .zip(block.transactions.iter())
-                    .map(|(transaction_hash, transaction)| {
-                        (
-                            *transaction_hash,
-                            TransactionWrapper {
-                                inner: transaction.clone(),
-                                hash: *transaction_hash,
-                                block_info: transaction_block_info,
-                                first_seen_timestamp: block_timestamp,
-                                outgoing_transfer: None,
-                            },
-                        )
-                    })
-                    .collect::<HashMap<_, _>>();
-
-                let timelocked = scanner.scan(block.clone()).expect("Failed to scan a block");
+            for ScanResult {
+                block_number,
+                block_hash,
+                timelocked,
+                transactions,
+            } in scan_results
+            {
                 process_scan_result(&mut state, wallet.secrets.spend_key(), timelocked, transactions.clone());
                 for transaction in transactions.into_values() {
                     process_transaction(&mut state, transaction);
                 }
 
                 latest_synced_block = block_number;
-                blockchain.push(block.block.hash());
+                blockchain.push(block_hash);
             }
             state.blockchain = Some(blockchain.clone());
         }

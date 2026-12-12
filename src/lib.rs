@@ -1,4 +1,4 @@
-#![deny(clippy::unwrap_used)]
+#![forbid(clippy::unwrap_used)]
 
 mod crypto;
 pub mod seed;
@@ -6,7 +6,7 @@ pub mod transport;
 pub mod util;
 pub mod wallet;
 
-use std::sync::LazyLock;
+use std::{sync::LazyLock, time::SystemTime};
 
 use monero_wallet::address::Network;
 use rand::SeedableRng;
@@ -81,10 +81,12 @@ pub async fn generate_polyseed(lang: monero_wallet_util::seed::polyseed::Languag
 }
 
 pub fn current_timestamp() -> u64 {
-    chrono::Utc::now()
-        .timestamp_millis()
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("Failed to calculate system time duration since unix epoch")
+        .as_millis()
         .try_into()
-        .expect("failed to convert current timestamp into u64")
+        .expect("Failed to convert current timestamp into u64")
 }
 
 #[cfg(test)]

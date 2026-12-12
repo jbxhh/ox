@@ -525,8 +525,8 @@ mod serde_utils {
         D: Deserializer<'de>,
     {
         let hex: Zeroizing<String> = Zeroizing::new(String::deserialize(deserializer)?);
-        let bytes: Zeroizing<Vec<u8>> = crate::util::hex_to_bytes(&hex).unwrap();
-        let wallet_output = T::read(&mut bytes.as_slice()).unwrap();
+        let bytes: Zeroizing<Vec<u8>> = crate::util::hex_to_bytes(&hex).expect("Failed to convert hex to bytes");
+        let wallet_output = T::read(&mut bytes.as_slice()).expect("Failed to read wallet output from bytes");
         Ok(wallet_output)
     }
 
