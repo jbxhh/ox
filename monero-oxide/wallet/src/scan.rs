@@ -265,7 +265,7 @@ impl InternalScanner {
     Ok(Timelocked(res))
   }
 
-  fn scan(&mut self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
+  fn scan(&self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
     // This is the output index for the first RingCT output within the block
     // We mutate it to be the output index for the first RingCT for each transaction
     let ScannableBlock { block, transactions, output_index_for_first_ringct_output } = block;
@@ -364,7 +364,7 @@ impl Scanner {
   ///
   /// This function runs in variable time, notably with regards to how the private view key relates
   /// to outputs present within the block (such as if it can successfully scan outputs present).
-  pub fn scan(&mut self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
+  pub fn scan(&self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
     self.0.scan(block)
   }
 
@@ -404,7 +404,7 @@ impl GuaranteedScanner {
   ///
   /// This function runs in variable time, notably with regards to how the private view key relates
   /// to outputs present within the block (such as if it can successfully scan outputs present).
-  pub fn scan(&mut self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
+  pub fn scan(&self, block: ScannableBlock) -> Result<Timelocked, ScanError> {
     self.0.scan(block)
   }
 }
