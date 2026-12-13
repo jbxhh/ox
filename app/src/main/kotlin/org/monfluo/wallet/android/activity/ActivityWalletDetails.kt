@@ -7,13 +7,10 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.Toast
-import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
@@ -22,8 +19,8 @@ import org.monfluo.wallet.lib.Monfluo
 import kotlin.math.max
 
 class ActivityWalletDetails : ActivityBase() {
-    private val viewModel: ActivityWalletDetailsViewModel by viewModels()
-
+    private lateinit var walletId: String
+    private lateinit var walletName: String
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -33,6 +30,8 @@ class ActivityWalletDetails : ActivityBase() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        walletId = requireExtraOrFinish(Constants.EXTRA_WALLET_ID) ?: return
+        walletName = requireExtraOrFinish(Constants.EXTRA_WALLET_NAME) ?: return
         setContentView(R.layout.activity_wallet_details)
 
         layoutView = findViewById(R.id.activity_wallet_details_layout)
@@ -41,10 +40,10 @@ class ActivityWalletDetails : ActivityBase() {
         doneButton = findViewById(R.id.done_editing_button)
         deleteButton = findViewById(R.id.delete_node_button)
 
+        walletNameEditText.setText(walletName)
+
         bindWindowInsetsListener()
         bindListeners()
-        bindObservers()
-        init()
     }
 
     private fun bindWindowInsetsListener() {
@@ -65,8 +64,6 @@ class ActivityWalletDetails : ActivityBase() {
             finish()
         }
         doneButton.setOnClickListener {
-            val walletId = viewModel.walletId.value!!
-            val walletName = viewModel.walletName.value!!
             val newWalletName = walletNameEditText.text.toString().trim()
             if (newWalletName.isBlank()) {
                 Toast.makeText(this, getString(R.string.toast_blank_wallet_name), Toast.LENGTH_SHORT).show()
@@ -78,8 +75,6 @@ class ActivityWalletDetails : ActivityBase() {
             finish()
         }
         deleteButton.setOnClickListener {
-            val walletId = viewModel.walletId.value!!
-
             AlertDialog
                 .Builder(this)
                 .setTitle(getString(R.string.dialog_delete_wallet_title))
@@ -92,28 +87,4 @@ class ActivityWalletDetails : ActivityBase() {
                 .show()
         }
     }
-
-    private fun bindObservers() {
-        viewModel.walletName.observe(this) { walletName ->
-            if (walletName != null && walletNameEditText.text.isEmpty()) {
-                walletNameEditText.setText(walletName)
-            }
-        }
-    }
-
-    private fun init() {
-        val walletId = intent.getStringExtra(Constants.EXTRA_WALLET_ID)
-        val walletName = intent.getStringExtra(Constants.EXTRA_WALLET_NAME)
-        if (viewModel.walletId.value == null) {
-            viewModel.walletId.value = walletId
-        }
-        if (viewModel.walletName.value == null) {
-            viewModel.walletName.value = walletName
-        }
-    }
-}
-
-internal class ActivityWalletDetailsViewModel : ViewModel() {
-    val walletId: MutableLiveData<String?> = MutableLiveData(null)
-    val walletName: MutableLiveData<String?> = MutableLiveData(null)
 }

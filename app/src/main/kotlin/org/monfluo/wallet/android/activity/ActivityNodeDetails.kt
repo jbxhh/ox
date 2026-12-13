@@ -26,6 +26,7 @@ import kotlin.math.max
 class ActivityNodeDetails : ActivityBase() {
     private val viewModel: ActivityNodeDetailsViewModel by viewModels()
 
+    private lateinit var nodeId: String
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -38,6 +39,7 @@ class ActivityNodeDetails : ActivityBase() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        nodeId = requireExtraOrFinish(Constants.EXTRA_NODE_ID) ?: return
         setContentView(R.layout.activity_node_details)
 
         layoutView = findViewById(R.id.activity_node_details_layout)
@@ -51,13 +53,11 @@ class ActivityNodeDetails : ActivityBase() {
 
         bindWindowInsetsListener()
         bindListeners()
-        init()
     }
 
     override fun onResume() {
         super.onResume()
 
-        val nodeId = viewModel.nodeId!!
         val node = NodeStore.nodes(this).find { it.id == nodeId }
 
         if (node == null) {
@@ -99,8 +99,6 @@ class ActivityNodeDetails : ActivityBase() {
             finish()
         }
         nodeDeleteButton.setOnClickListener {
-            val nodeId = viewModel.nodeId!!
-
             AlertDialog
                 .Builder(this)
                 .setTitle(getString(R.string.dialog_delete_node_title))
@@ -114,8 +112,6 @@ class ActivityNodeDetails : ActivityBase() {
                 .show()
         }
         nodeSaveButton.setOnClickListener {
-            val nodeId = viewModel.nodeId!!
-
             val name = nodeNameEditText.text.toString().trim()
             val address = nodeAddressEditText.text.toString().trim()
             val username = nodeUsernameEditText.text.toString().trim()
@@ -140,21 +136,8 @@ class ActivityNodeDetails : ActivityBase() {
             finish()
         }
     }
-
-    private fun init() {
-        if (viewModel.nodeId == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_NODE_ID)) {
-                viewModel.nodeId = extras.getString(Constants.EXTRA_NODE_ID)
-            } else {
-                Timber.e("Node id is null in the view model and it was not present in extras")
-                finish()
-            }
-        }
-    }
 }
 
 internal class ActivityNodeDetailsViewModel : ViewModel() {
-    var nodeId: String? = null
     var networkType: Network? = null
 }

@@ -5,21 +5,18 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
-import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
-import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
-import timber.log.Timber
 import kotlin.math.max
 
 class ActivityAddressDetails : ActivityMonero() {
-    private val viewModel: ActivityAddressDetailsViewModel by viewModels()
-
+    private var accountIndex: Int = -1
+    private var addressIndex: Int = -1
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -28,10 +25,8 @@ class ActivityAddressDetails : ActivityMonero() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!init()) {
-            finish()
-            return
-        }
+        accountIndex = requireExtraOrFinish(Constants.EXTRA_ACCOUNT_INDEX) ?: return
+        addressIndex = requireExtraOrFinish(Constants.EXTRA_ADDRESS_INDEX) ?: return
         setContentView(R.layout.activity_address_details)
 
         layoutView = findViewById(R.id.activity_address_details_view)
@@ -41,22 +36,6 @@ class ActivityAddressDetails : ActivityMonero() {
 
         bindWindowInsetsListener()
         bindListeners()
-    }
-
-    private fun init(): Boolean {
-        if (viewModel.accountIndex == null || viewModel.addressIndex == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_ACCOUNT_INDEX) && extras.containsKey(Constants.EXTRA_ADDRESS_INDEX)) {
-                viewModel.accountIndex = extras.getInt(Constants.EXTRA_ACCOUNT_INDEX)
-                viewModel.addressIndex = extras.getInt(Constants.EXTRA_ADDRESS_INDEX)
-                return true
-            } else {
-                Timber.e("Address or account index is null in the view model and they were not present in extras")
-                return false
-            }
-        } else {
-            return true
-        }
     }
 
     private fun bindWindowInsetsListener() {
@@ -80,9 +59,4 @@ class ActivityAddressDetails : ActivityMonero() {
             finish()
         }
     }
-}
-
-internal class ActivityAddressDetailsViewModel : ViewModel() {
-    var accountIndex: Int? = null
-    var addressIndex: Int? = null
 }

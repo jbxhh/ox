@@ -18,7 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.adapter.AdapterTransactionInfo
+import org.monfluo.wallet.android.adapter.AdapterTransaction
 import org.monfluo.wallet.android.livedata.combineLiveDatas
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.model.TransactionViewEnriched
@@ -57,9 +57,9 @@ class ActivityHome : ActivityMonero() {
 
     private lateinit var transactionHistoryRecyclerView: RecyclerView
 
-    private val transactionInfoAdapter: AdapterTransactionInfo =
-        AdapterTransactionInfo(
-            object : AdapterTransactionInfo.Listener {
+    private val transactionAdapter: AdapterTransaction =
+        AdapterTransaction(
+            object : AdapterTransaction.Listener {
                 override fun onClickTransaction(transaction: TransactionViewEnriched) {
                     val intent = Intent(this@ActivityHome, ActivityTransactionDetails::class.java)
                     intent.putExtra(Constants.EXTRA_TRANSACTION_ID, transaction.transactionHash.toString())
@@ -89,7 +89,7 @@ class ActivityHome : ActivityMonero() {
         transactionHistoryRecyclerView = findViewById(R.id.transaction_history_recyclerview)
 
         transactionHistoryRecyclerView.layoutManager = LinearLayoutManager(this)
-        transactionHistoryRecyclerView.adapter = transactionInfoAdapter
+        transactionHistoryRecyclerView.adapter = transactionAdapter
 
         bindWindowInsetsListener()
         bindBackPressedCallback()
@@ -106,7 +106,7 @@ class ActivityHome : ActivityMonero() {
                 right = max(resources.getDimensionPixelOffset(R.dimen.padding_big), insets.right),
             )
             receiveSendButtonsLayoutView.updatePadding(bottom = max(resources.getDimensionPixelOffset(R.dimen.padding_big), insets.bottom) + resources.getDimensionPixelOffset(R.dimen.padding_small))
-            transactionInfoAdapter.setVoidHeight(resources.getDimensionPixelOffset(R.dimen.activity_home_recycler_view_void_height) + insets.bottom)
+            transactionAdapter.setVoidHeight(resources.getDimensionPixelOffset(R.dimen.activity_home_recycler_view_void_height) + insets.bottom)
             return@setOnApplyWindowInsetsListener insetsCompat
         }
     }
@@ -231,14 +231,14 @@ class ActivityHome : ActivityMonero() {
                 transactionHistoryRecyclerView.visibility = View.GONE
             } else {
                 val sortedHistory = transactions.sortedByDescending { it.timestamp }
-                transactionInfoAdapter.submitList(sortedHistory)
+                transactionAdapter.submitList(sortedHistory)
                 noTransactionsLayoutView.visibility = View.GONE
                 transactionHistoryRecyclerView.visibility = View.VISIBLE
             }
         }
 
         viewModel.streetMode.observe(this) { streetMode ->
-            transactionInfoAdapter.submitStreetMode(streetMode)
+            transactionAdapter.submitStreetMode(streetMode)
         }
 
         viewModel.enoteManagement.observe(this) { enableEnoteManagement ->

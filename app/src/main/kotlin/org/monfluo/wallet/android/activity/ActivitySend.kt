@@ -113,6 +113,7 @@ class ActivitySend : ActivityMonero() {
     private val viewModel: SendViewModel by viewModels()
 
     private val enabled: MutableLiveData<Boolean> = MutableLiveData(true)
+    private var enotes: List<String>? = null
 
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
@@ -245,7 +246,6 @@ class ActivitySend : ActivityMonero() {
 
             val sendAll = adapterTransactionDestination.getSendAll().value!!
             val feePriority = viewModel.priority.value!!
-            val enotes = viewModel.enotes.value
             val description = transactionDescriptionEditText.getText().toString().takeIf { !it.isBlank() }
 
             if (sendAll) {
@@ -298,9 +298,6 @@ class ActivitySend : ActivityMonero() {
                 transactionFeeRadioGroupLabelTextView.visibility = View.GONE
             }
         }
-        viewModel.enotes.observe(this) { selectedEnotes ->
-            updateSelectedEnotesValue(selectedEnotes)
-        }
         viewModel.enotesValue.observe(this) { enotesValue ->
             if (enotesValue != null) {
                 selectedEnotesTextView.visibility = View.VISIBLE
@@ -333,7 +330,8 @@ class ActivitySend : ActivityMonero() {
     private fun init(savedInstanceState: Bundle?) {
         val intentData = intent?.getDataString()
         val intentExtras = intent?.extras
-        viewModel.enotes.value = intent?.getStringArrayListExtra(Constants.EXTRA_PAYMENT_ENOTES)
+        enotes = intentExtraOrNull(Constants.EXTRA_PAYMENT_ENOTES)
+        updateSelectedEnotesValue(enotes)
         if (savedInstanceState != null) {
             val sendAll = savedInstanceState.getBoolean(Constants.EXTRA_TRANSACTION_SEND_ALL, false)
             val transactionDestinations =
@@ -352,12 +350,12 @@ class ActivitySend : ActivityMonero() {
     }
 
     override fun onWalletServiceConnected(walletService: WalletService) {
-        updateSelectedEnotesValue(viewModel.enotes.value)
+        updateSelectedEnotesValue(enotes)
     }
 
     override fun onWalletUpdated(walletWithData: WalletWithData) {
         runOnUiThread {
-            updateSelectedEnotesValue(viewModel.enotes.value)
+            updateSelectedEnotesValue(enotes)
         }
     }
 
@@ -474,7 +472,6 @@ class SendViewModel : ViewModel() {
     var scanIndex: Int = 0
     var contactIndex: Int = 0
 
-    val enotes = MutableLiveData<List<String>?>(null)
     val enotesValue = MutableLiveData<Long?>(null)
     var priority = MutableLiveData(FeePriority.Normal)
     val multiAccountMode = MutableLiveData(false)

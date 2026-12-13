@@ -15,11 +15,12 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.MoneroUnit
-import org.monfluo.wallet.android.model.TransactionInfo
+import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.SimpleTextWatcher
 import org.monfluo.wallet.android.util.TextHelper
+import org.monfluo.wallet.lib.data.TransactionDirection
 import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.max
@@ -33,12 +34,12 @@ private const val VIEW_TYPE_FOOTER: Int = 2
 class AdapterTransactionDetails(
     private val listener: Listener,
 ) : RecyclerView.Adapter<AdapterTransactionDetails.ViewHolder>() {
-    private var transaction: TransactionInfo? = null
+    private var transaction: TransactionViewEnriched? = null
     private var streetMode: Boolean = false
     private var transactionDescriptionText: String = ""
     private var editingTransactionDescription: Boolean = false
 
-    fun submitTransaction(transaction: TransactionInfo?) {
+    fun submitTransaction(transaction: TransactionViewEnriched?) {
         if (this.transaction != transaction) {
             this.transaction = transaction
             notifyDataSetChanged()
@@ -51,6 +52,12 @@ class AdapterTransactionDetails(
             notifyDataSetChanged()
         }
     }
+
+    private fun transferCount(transaction: TransactionViewEnriched): Int =
+        when (transaction.direction) {
+            TransactionDirection.INPUT -> transaction.inputs.size
+            TransactionDirection.SPEND -> transaction.nonChangeSpends.size
+        }
 
     override fun onCreateViewHolder(
         viewGroup: ViewGroup,
@@ -77,7 +84,7 @@ class AdapterTransactionDetails(
     }
 
     override fun getItemViewType(position: Int): Int {
-        val transfersAmount = max(1, transaction!!.transfers.size)
+        val transfersAmount = max(1, transferCount(transaction!!))
         if (position == 0) {
             return VIEW_TYPE_HEADER
         } else if (position <= transfersAmount) {
@@ -92,7 +99,7 @@ class AdapterTransactionDetails(
         position: Int,
     ) {
         val transaction = this.transaction!!
-        val transfersAmount = max(1, transaction.transfers.size)
+        val transfersAmount = max(1, transferCount(transaction))
         when (viewHolder) {
             is HeaderViewHolder -> {
                 viewHolder.bind(transaction, transactionDescriptionText, editingTransactionDescription)
@@ -113,7 +120,7 @@ class AdapterTransactionDetails(
         if (transaction == null) {
             return 0
         } else {
-            val transfersAmount = max(1, transaction.transfers.size)
+            val transfersAmount = max(1, transferCount(transaction))
             // header + transfers + footer
             return 2 + transfersAmount
         }
@@ -130,7 +137,7 @@ class AdapterTransactionDetails(
 
     interface Listener {
         fun onTransactionDescriptionUpdated(
-            transactionInfo: TransactionInfo,
+            transaction: TransactionViewEnriched,
             description: String,
         )
     }
@@ -147,20 +154,20 @@ class AdapterTransactionDetails(
         private val transactionDescriptionEditText: EditText = itemView.findViewById(R.id.transaction_description_edittext)
 
         fun bind(
-            transaction: TransactionInfo,
+            transaction: TransactionViewEnriched,
             transactionDescriptionText: String,
             editingTransactionDescription: Boolean,
         ) {
             val transactionTypeString =
                 when (transaction.direction) {
-                    TransactionInfo.Direction.In -> {
+                    TransactionDirection.INPUT -> {
                         if (transaction.isCoinbase) {
                             itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_type_coinbase)
                         } else {
                             itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_type_incoming)
                         }
                     }
-                    TransactionInfo.Direction.Out -> itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_type_outgoing)
+                    TransactionDirection.SPEND -> itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_type_outgoing)
                 }
             transactionTypeTextView.text = transactionTypeString
             transactionTypeTextView.setOnLongClickListener {
@@ -224,23 +231,25 @@ class AdapterTransactionDetails(
         private val addressTextView: TextView = itemView.findViewById(R.id.address_textview)
 
         fun bind(
-            transaction: TransactionInfo,
+            transaction: TransactionViewEnriched,
             transferIndex: Int,
             single: Boolean,
             streetMode: Boolean,
         ) {
             val (amount, address) =
                 when (transaction.direction) {
-                    TransactionInfo.Direction.In -> {
-                        val amount = transaction.amount
-                        val address = transaction.addressValue!!
-                        amountTextView.text = TextHelper.formatUnlockedBalance(itemView.context, transaction.amount, MoneroUnit.MONERO, streetMode, 0, ContextCompat.getColor(itemView.context, R.color.oled_positiveColor))
-                        addressTextView.text = TextHelper.formatAddress(address)
+                    TransactionDirection.INPUT -> {
+                        val input = transaction.inputs.getOrNull(transferIndex)
+                        val amount = input?.amount ?: transaction.inputAmount
+                        val address = input?.address
+                        amountTextView.text = TextHelper.formatUnlockedBalance(itemView.context, amount, MoneroUnit.MONERO, streetMode, 0, ContextCompat.getColor(itemView.context, R.color.oled_positiveColor))
+                        addressTextView.text = address?.let { TextHelper.formatAddress(it) } ?: itemView.resources.getString(R.string.recycler_view_item_transaction_details_address_unavailable)
                         Pair(amount, address)
                     }
-                    TransactionInfo.Direction.Out -> {
-                        val amount = transaction.transfers.getOrNull(transferIndex)?.amount ?: transaction.amount
-                        val address = transaction.transfers.getOrNull(transferIndex)?.let { it.address }
+                    TransactionDirection.SPEND -> {
+                        val spend = transaction.nonChangeSpends.getOrNull(transferIndex)
+                        val amount = spend?.amount ?: transaction.nonChangeSpendAmount
+                        val address = spend?.address
                         amountTextView.text = TextHelper.formatUnlockedBalance(itemView.context, amount, MoneroUnit.MONERO, streetMode, 0, ContextCompat.getColor(itemView.context, R.color.oled_negativeColor))
                         addressTextView.text = address?.let { TextHelper.formatAddress(it) } ?: itemView.resources.getString(R.string.recycler_view_item_transaction_details_address_unavailable)
                         Pair(amount, address)
@@ -279,20 +288,20 @@ class AdapterTransactionDetails(
         private val blockTextView: TextView = itemView.findViewById(R.id.block_textview)
 
         fun bind(
-            transaction: TransactionInfo,
+            transaction: TransactionViewEnriched,
             streetMode: Boolean,
         ) {
-            val single = transaction.transfers.size <= 1
+            val single = transferCount(transaction) <= 1
             when (transaction.direction) {
-                TransactionInfo.Direction.In -> {
+                TransactionDirection.INPUT -> {
                     transactionKeyLabelTextView.visibility = View.GONE
                     transactionKeyTextView.visibility = View.GONE
                     transactionKeyTextView.setOnLongClickListener(null)
                 }
-                TransactionInfo.Direction.Out -> {
+                TransactionDirection.SPEND -> {
                     transactionKeyLabelTextView.visibility = View.VISIBLE
                     transactionKeyTextView.visibility = View.VISIBLE
-                    val transactionKey = if (transaction.key.isNullOrBlank()) itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_key_unavailable) else transaction.key
+                    val transactionKey = transaction.outgoingViewKey?.toString().takeUnless { it.isNullOrBlank() } ?: itemView.resources.getString(R.string.recycler_view_item_transaction_details_transaction_key_unavailable)
                     transactionKeyTextView.text = if (streetMode) "#".repeat(transactionKey.length) else transactionKey
                     transactionKeyTextView.setOnLongClickListener {
                         Helper.clipBoardCopy(itemView.context, "transaction key", transactionKey, true)
@@ -302,12 +311,17 @@ class AdapterTransactionDetails(
             }
             val positiveColor = ContextCompat.getColor(itemView.context, R.color.oled_positiveColor)
             val negativeColor = ContextCompat.getColor(itemView.context, R.color.oled_negativeColor)
+            val amount =
+                when (transaction.direction) {
+                    TransactionDirection.INPUT -> transaction.inputAmount
+                    TransactionDirection.SPEND -> transaction.nonChangeSpendAmount
+                }
             val (totalColor, feeColor, grandTotalColor) =
                 when (transaction.direction) {
-                    TransactionInfo.Direction.In -> {
+                    TransactionDirection.INPUT -> {
                         Triple(positiveColor, null, null)
                     }
-                    TransactionInfo.Direction.Out -> {
+                    TransactionDirection.SPEND -> {
                         Triple(negativeColor, negativeColor, negativeColor)
                     }
                 }
@@ -318,9 +332,9 @@ class AdapterTransactionDetails(
             } else {
                 totalLabelTextView.visibility = View.VISIBLE
                 totalTextView.visibility = View.VISIBLE
-                totalTextView.text = TextHelper.formatUnlockedBalance(itemView.context, transaction.amount, MoneroUnit.MONERO, streetMode, 0, totalColor)
+                totalTextView.text = TextHelper.formatUnlockedBalance(itemView.context, amount, MoneroUnit.MONERO, streetMode, 0, totalColor)
                 totalTextView.setOnLongClickListener {
-                    Helper.clipBoardCopy(itemView.context, "transaction total amount", TextHelper.getDisplayAmount(transaction.amount, MoneroUnit.MONERO, false))
+                    Helper.clipBoardCopy(itemView.context, "transaction total amount", TextHelper.getDisplayAmount(amount, MoneroUnit.MONERO, false))
                     return@setOnLongClickListener true
                 }
             }
@@ -329,13 +343,13 @@ class AdapterTransactionDetails(
                 Helper.clipBoardCopy(itemView.context, "transaction fee", TextHelper.getDisplayAmount(transaction.fee, MoneroUnit.MONERO, false))
                 return@setOnLongClickListener true
             }
-            val grandTotal = transaction.amount + transaction.fee
+            val grandTotal = amount + transaction.fee
             grandTotalTextView.text = TextHelper.formatUnlockedBalance(itemView.context, grandTotal, MoneroUnit.MONERO, streetMode, 0, grandTotalColor)
             grandTotalTextView.setOnLongClickListener {
                 Helper.clipBoardCopy(itemView.context, "transaction grand total amount", TextHelper.getDisplayAmount(grandTotal, MoneroUnit.MONERO, false))
                 return@setOnLongClickListener true
             }
-            val transactionHash = transaction.hash
+            val transactionHash = transaction.transactionHash.toString()
             transactionHashTextView.text = transactionHash
             transactionHashTextView.setOnLongClickListener {
                 Helper.clipBoardCopy(itemView.context, "transaction hash", transactionHash)
@@ -347,34 +361,35 @@ class AdapterTransactionDetails(
                 Helper.clipBoardCopy(itemView.context, "transaction date", date)
                 return@setOnLongClickListener true
             }
-            val (confirmations, block) =
-                if (transaction.confirmations == 0L) {
-                    val confirmations = itemView.resources.getString(R.string.recycler_view_item_transaction_details_confirmations_unconfirmed)
-                    confirmationsTextView.text = confirmations
-                    confirmationsTextView.setTypeface(null, Typeface.ITALIC)
-                    val block = itemView.resources.getString(R.string.recycler_view_item_transaction_details_block_unconfirmed)
-                    blockTextView.text = block
-                    blockTextView.setTypeface(null, Typeface.ITALIC)
-                    Pair(confirmations, block)
+            val confirmationsText: String
+            if (transaction.confirmations == 0) {
+                confirmationsText = itemView.resources.getString(R.string.recycler_view_item_transaction_details_confirmations_unconfirmed)
+                confirmationsTextView.setTypeface(null, Typeface.ITALIC)
+            } else {
+                confirmationsText = itemView.resources.getString(R.string.recycler_view_item_transaction_details_confirmations, NumberFormat.getInstance().format(transaction.confirmations))
+                if (transaction.confirmations >= Constants.CONFIRMATIONS) {
+                    confirmationsTextView.setTypeface(null, Typeface.NORMAL)
                 } else {
-                    val confirmations = transaction.confirmations
-                    confirmationsTextView.text = itemView.resources.getString(R.string.recycler_view_item_transaction_details_confirmations, NumberFormat.getInstance().format(confirmations))
-                    if (transaction.confirmations >= Constants.CONFIRMATIONS) {
-                        confirmationsTextView.setTypeface(null, Typeface.NORMAL)
-                    } else {
-                        confirmationsTextView.setTypeface(null, Typeface.ITALIC)
-                    }
-                    val block = transaction.blockheight
-                    blockTextView.text = itemView.resources.getString(R.string.recycler_view_item_transaction_details_block, NumberFormat.getInstance().format(transaction.blockheight))
-                    blockTextView.setTypeface(null, Typeface.NORMAL)
-                    Pair(confirmations, block)
+                    confirmationsTextView.setTypeface(null, Typeface.ITALIC)
                 }
+            }
+            confirmationsTextView.text = confirmationsText
+            val blockHeight = transaction.blockInfo?.blockHeight
+            val blockText: String
+            if (blockHeight == null) {
+                blockText = itemView.resources.getString(R.string.recycler_view_item_transaction_details_block_unconfirmed)
+                blockTextView.setTypeface(null, Typeface.ITALIC)
+            } else {
+                blockText = itemView.resources.getString(R.string.recycler_view_item_transaction_details_block, NumberFormat.getInstance().format(blockHeight))
+                blockTextView.setTypeface(null, Typeface.NORMAL)
+            }
+            blockTextView.text = blockText
             confirmationsTextView.setOnLongClickListener {
-                Helper.clipBoardCopy(itemView.context, "transaction confirmations", confirmations.toString())
+                Helper.clipBoardCopy(itemView.context, "transaction confirmations", confirmationsText)
                 return@setOnLongClickListener true
             }
             blockTextView.setOnLongClickListener {
-                Helper.clipBoardCopy(itemView.context, "transaction block height", block.toString())
+                Helper.clipBoardCopy(itemView.context, "transaction block height", blockText)
                 return@setOnLongClickListener true
             }
         }

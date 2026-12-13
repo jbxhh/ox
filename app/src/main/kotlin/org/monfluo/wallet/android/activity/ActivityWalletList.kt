@@ -98,6 +98,7 @@ class ActivityWalletList : ActivityBase() {
                         startActivity(
                             Intent(this@ActivityWalletList, ActivityWalletDetails::class.java).apply {
                                 putExtra(Constants.EXTRA_WALLET_ID, wallet.id)
+                                putExtra(Constants.EXTRA_WALLET_NAME, wallet.name)
                             },
                         )
                     }

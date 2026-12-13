@@ -10,6 +10,7 @@ import org.monfluo.wallet.lib.data.TransactionViewSpend
 
 data class TransactionViewEnriched internal constructor(
     private val inner: TransactionView,
+    val isCoinbase: Boolean,
     val description: String?,
 ) {
     val transactionHash: MoneroBytes get() = inner.transactionHash

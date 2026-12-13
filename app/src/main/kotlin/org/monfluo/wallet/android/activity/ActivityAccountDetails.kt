@@ -5,21 +5,17 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
-import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
-import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.component.ActivityMonero
-import timber.log.Timber
 import kotlin.math.max
 
 class ActivityAccountDetails : ActivityMonero() {
-    private val viewModel: ActivityAccountDetailsViewModel by viewModels()
-
+    private var accountIndex: Int = -1
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -28,6 +24,7 @@ class ActivityAccountDetails : ActivityMonero() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        accountIndex = requireExtraOrFinish(Constants.EXTRA_ACCOUNT_INDEX) ?: return
         setContentView(R.layout.activity_account_details)
 
         layoutView = findViewById(R.id.activity_account_details_view)
@@ -37,7 +34,6 @@ class ActivityAccountDetails : ActivityMonero() {
 
         bindWindowInsetsListener()
         bindListeners()
-        init()
     }
 
     private fun bindWindowInsetsListener() {
@@ -61,20 +57,4 @@ class ActivityAccountDetails : ActivityMonero() {
             finish()
         }
     }
-
-    private fun init() {
-        if (viewModel.accountIndex == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_ACCOUNT_INDEX)) {
-                viewModel.accountIndex = extras.getInt(Constants.EXTRA_ACCOUNT_INDEX)
-            } else {
-                Timber.e("Account index is null in the view model and it was not present in extras")
-                finish()
-            }
-        }
-    }
-}
-
-internal class ActivityAccountDetailsViewModel : ViewModel() {
-    var accountIndex: Int? = null
 }

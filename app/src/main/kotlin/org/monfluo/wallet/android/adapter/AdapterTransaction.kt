@@ -23,9 +23,9 @@ private const val VIEW_TYPE_ITEM: Int = 0
 // empty view at the end
 private const val VIEW_TYPE_VOID: Int = 2
 
-class AdapterTransactionInfo(
+class AdapterTransaction(
     private val listener: Listener,
-) : RecyclerView.Adapter<AdapterTransactionInfo.ViewHolder>() {
+) : RecyclerView.Adapter<AdapterTransaction.ViewHolder>() {
     private var transactions: List<TransactionViewEnriched> = emptyList()
     private var streetMode: Boolean = false
     private var voidHeight: Int = 0
@@ -142,11 +142,11 @@ class AdapterTransactionInfo(
                 amountTextView.setTextColor(sentAmountColor)
             } else {
                 sentOrReceivedIconImageView.setImageDrawable(receiveIconDrawable)
-//                if (transactionInfo.isCoinbase) {
-//                    sentOrReceivedLabelTextView.text = transactionTypeMinedText
-//                } else {
-                sentOrReceivedLabelTextView.text = transactionTypeReceivedText
-//                }
+                if (transaction.isCoinbase) {
+                    sentOrReceivedLabelTextView.text = transactionTypeMinedText
+                } else {
+                    sentOrReceivedLabelTextView.text = transactionTypeReceivedText
+                }
                 amountTextView.setTextColor(receivedAmountColor)
             }
 

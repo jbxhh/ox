@@ -15,7 +15,9 @@ import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterTransactionDetails
 import org.monfluo.wallet.android.livedata.combineLiveDatas
-import org.monfluo.wallet.android.model.TransactionInfo
+import org.monfluo.wallet.android.model.TransactionViewEnriched
+import org.monfluo.wallet.android.service.wallet.WalletService
+import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
@@ -25,6 +27,7 @@ import kotlin.math.max
 class ActivityTransactionDetails : ActivityMonero() {
     private val viewModel: TransactionActivityViewModel by viewModels()
 
+    private lateinit var transactionHash: String
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -34,7 +37,7 @@ class ActivityTransactionDetails : ActivityMonero() {
         AdapterTransactionDetails(
             object : AdapterTransactionDetails.Listener {
                 override fun onTransactionDescriptionUpdated(
-                    transactionInfo: TransactionInfo,
+                    transaction: TransactionViewEnriched,
                     description: String,
                 ) {
                     Timber.w("Setting transaction notes is not implemented yet")
@@ -44,10 +47,7 @@ class ActivityTransactionDetails : ActivityMonero() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!preInit()) {
-            finish()
-            return
-        }
+        transactionHash = requireExtraOrFinish(Constants.EXTRA_TRANSACTION_ID) ?: return
         setContentView(R.layout.activity_transaction)
 
         layoutView = findViewById(R.id.transaction_activity_view)
@@ -60,21 +60,6 @@ class ActivityTransactionDetails : ActivityMonero() {
         bindWindowInsetsListener()
         bindObservers()
         bindListeners()
-    }
-
-    private fun preInit(): Boolean {
-        if (viewModel.transactionHash == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_TRANSACTION_ID)) {
-                viewModel.transactionHash = extras.getString(Constants.EXTRA_TRANSACTION_ID)!!
-                return true
-            } else {
-                Timber.e("Transaction hash is null in the view model and it was not present in extras")
-                return false
-            }
-        } else {
-            return true
-        }
     }
 
     private fun bindWindowInsetsListener() {
@@ -97,8 +82,8 @@ class ActivityTransactionDetails : ActivityMonero() {
     }
 
     private fun bindObservers() {
-        viewModel.streetModeAndTransactionInfo.observe(this) { (streetMode, transactionInfo) ->
-            adapterTransactionDetails.submitTransaction(transactionInfo)
+        viewModel.streetModeAndTransaction.observe(this) { (streetMode, transaction) ->
+            adapterTransactionDetails.submitTransaction(transaction)
             adapterTransactionDetails.submitStreetMode(streetMode)
         }
     }
@@ -110,19 +95,35 @@ class ActivityTransactionDetails : ActivityMonero() {
 
         viewModel.streetMode.value = isStreetModeMode
     }
+
+    override fun onWalletServiceConnected(walletService: WalletService) {
+        walletService.getWalletOrLog()?.let { updateTransaction(it) }
+    }
+
+    override fun onWalletUpdated(walletWithData: WalletWithData) {
+        runOnUiThread { updateTransaction(walletWithData) }
+    }
+
+    private fun updateTransaction(walletWithData: WalletWithData) {
+        val transaction = walletWithData.walletView.transactions.find { it.transactionHash.toString() == transactionHash }
+        if (transaction == null) {
+            Timber.e("Transaction $transactionHash was not found in wallet view")
+            finish()
+            return
+        }
+        viewModel.transaction.value = transaction
+    }
 }
 
 internal class TransactionActivityViewModel : ViewModel() {
-    var transactionHash: String? = null
-
     val streetMode: MutableLiveData<Boolean> = MutableLiveData(false)
-    val transactionInfo: MutableLiveData<TransactionInfo?> = MutableLiveData()
+    val transaction: MutableLiveData<TransactionViewEnriched?> = MutableLiveData()
 
-    val streetModeAndTransactionInfo =
+    val streetModeAndTransaction =
         combineLiveDatas(
             streetMode,
-            transactionInfo,
-        ) { streetMode, transactionInfo ->
-            return@combineLiveDatas Pair(streetMode!!, transactionInfo)
+            transaction,
+        ) { streetMode, transaction ->
+            return@combineLiveDatas Pair(streetMode!!, transaction)
         }
 }

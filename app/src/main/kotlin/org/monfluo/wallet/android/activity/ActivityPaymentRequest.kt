@@ -43,6 +43,7 @@ private const val ALPHA_HALF_TRANSPARENT: Int = 128
 class ActivityPaymentRequest : ActivityBase() {
     private val viewModel: ActivityUriPaymentViewModel by viewModels()
 
+    private lateinit var addressValue: String
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -55,10 +56,7 @@ class ActivityPaymentRequest : ActivityBase() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!preInit()) {
-            finish()
-            return
-        }
+        addressValue = requireExtraOrFinish(Constants.EXTRA_ADDRESS_VALUE) ?: return
         setContentView(R.layout.activity_payment_request)
 
         layoutView = findViewById(R.id.payment_request_activity_view)
@@ -70,25 +68,11 @@ class ActivityPaymentRequest : ActivityBase() {
         recipientNameTextView = findViewById(R.id.recipient_name_edittext)
         descriptionTextView = findViewById(R.id.transaction_description_edittext)
 
+        addressTextView.setText(TextHelper.formatAddress(addressValue))
+
         bindWindowInsetsListener()
         bindListeners()
         bindObservers()
-        init()
-    }
-
-    private fun preInit(): Boolean {
-        if (viewModel.addressValue == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_ADDRESS_VALUE)) {
-                viewModel.addressValue = extras.getString(Constants.EXTRA_ADDRESS_VALUE)!!
-                return true
-            } else {
-                Timber.e("Address value is null in the view model and it was not present in extras")
-                return false
-            }
-        } else {
-            return true
-        }
     }
 
     private fun bindWindowInsetsListener() {
@@ -155,10 +139,6 @@ class ActivityPaymentRequest : ActivityBase() {
         }
     }
 
-    private fun init() {
-        addressTextView.setText(TextHelper.formatAddress(viewModel.addressValue!!))
-    }
-
     override fun onResume() {
         super.onResume()
 
@@ -183,13 +163,11 @@ class ActivityPaymentRequest : ActivityBase() {
         val height = displayMetrics.heightPixels
         val size = min(width, height)
 
-        viewModel.generateQrCode(amount, recipientName, description, viewModel.isForceUriFormatQrCodes.value!!, size, qrCodeBackgroundColor())
+        viewModel.generateQrCode(addressValue, amount, recipientName, description, viewModel.isForceUriFormatQrCodes.value!!, size, qrCodeBackgroundColor())
     }
 }
 
 class ActivityUriPaymentViewModel : ViewModel() {
-    var addressValue: String? = null
-
     val qrCodeJob: AtomicReference<Job?> = AtomicReference(null)
 
     val showIconOnQrCodes: MutableLiveData<Boolean> = MutableLiveData(false)
@@ -199,6 +177,7 @@ class ActivityUriPaymentViewModel : ViewModel() {
     val qrCode: MutableLiveData<Pair<Bitmap, QrCodeStatus>?> = MutableLiveData()
 
     fun generateQrCode(
+        addressValue: String,
         amount: String,
         recipientName: String,
         description: String,
@@ -216,7 +195,7 @@ class ActivityUriPaymentViewModel : ViewModel() {
                 withContext(Dispatchers.Default) {
                     val qrCodeValue =
                         if (forceUriFormat || !amount.isBlank() || !recipientName.isBlank() || !description.isBlank()) {
-                            val uriPaymentAddresses = listOf(addressValue!!)
+                            val uriPaymentAddresses = listOf(addressValue)
                             val uriPaymentAmounts = if (amount.isBlank()) emptyList() else listOf(amount)
                             val uriPaymentRecipientNames = if (recipientName.isBlank()) emptyList() else listOf(recipientName)
                             val uriPaymentDescription = if (description.isBlank()) null else description
@@ -224,7 +203,7 @@ class ActivityUriPaymentViewModel : ViewModel() {
                             val uriPaymentString = uriPayment.toUriString()
                             uriPaymentString
                         } else {
-                            addressValue!!
+                            addressValue
                         }
                     val (bitmap, time) =
                         measureTimedValue {

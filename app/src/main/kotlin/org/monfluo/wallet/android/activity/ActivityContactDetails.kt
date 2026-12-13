@@ -7,24 +7,20 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updatePadding
-import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.Contact
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.android.util.component.ActivityMonero
-import timber.log.Timber
 import kotlin.math.max
 
 class ActivityContactDetails : ActivityMonero() {
-    private val viewModel: ActivityContactDetailsViewModel by viewModels()
-
+    private lateinit var contact: Contact
     private lateinit var layoutView: View
     private lateinit var backImageView: ImageView
 
@@ -35,6 +31,7 @@ class ActivityContactDetails : ActivityMonero() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        contact = requireExtraOrFinish(Constants.EXTRA_CONTACT) ?: return
         setContentView(R.layout.activity_contact_details)
 
         layoutView = findViewById(R.id.activity_contact_details_view)
@@ -44,9 +41,11 @@ class ActivityContactDetails : ActivityMonero() {
         deleteContactButton = findViewById(R.id.delete_contact_button)
         saveContactButton = findViewById(R.id.save_contact_button)
 
+        contactNameEditText.setText(contact.name)
+        contactAddressTextView.text = TextHelper.formatAddress(contact.address)
+
         bindWindowInsetsListener()
         bindListeners()
-        init()
     }
 
     private fun bindWindowInsetsListener() {
@@ -67,9 +66,7 @@ class ActivityContactDetails : ActivityMonero() {
             finish()
         }
         contactAddressTextView.setOnLongClickListener {
-            viewModel.contact?.address?.let { address ->
-                Helper.clipBoardCopy(this, "contact address", address)
-            }
+            Helper.clipBoardCopy(this, "contact address", contact.address)
             return@setOnLongClickListener true
         }
         deleteContactButton.setOnClickListener {
@@ -79,23 +76,4 @@ class ActivityContactDetails : ActivityMonero() {
             Toast.makeText(this, getText(R.string.activity_contact_details_toast_failed_to_save_contact), Toast.LENGTH_SHORT).show()
         }
     }
-
-    private fun init() {
-        if (viewModel.contact == null) {
-            val extras = intent.extras
-            if (extras != null && extras.containsKey(Constants.EXTRA_CONTACT)) {
-                val contact = extras.getParcelable<Contact>(Constants.EXTRA_CONTACT)!!
-                viewModel.contact = contact
-                contactNameEditText.setText(contact.name)
-                contactAddressTextView.text = TextHelper.formatAddress(contact.address)
-            } else {
-                Timber.e("Contact is null in the view model and it was not present in extras")
-                finish()
-            }
-        }
-    }
-}
-
-internal class ActivityContactDetailsViewModel : ViewModel() {
-    var contact: Contact? = null
 }
