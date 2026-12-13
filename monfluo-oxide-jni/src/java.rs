@@ -117,6 +117,8 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorCouldNotFetchBlocks__METHOD__init1__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceError));
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork: &str = "org.monfluo.wallet.lib.wallet.sync.WalletSyncError$WrongNodeNetwork";
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork__METHOD__init2__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), java_class!(CLASS__org_monfluo_wallet_lib_data_Network));
+    pub const CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal: &str = "org.monfluo.wallet.lib.wallet.sync.WalletSyncError$Fatal";
+    pub const CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal__METHOD__init1__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String));
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceError: &str = "org.monfluo.wallet.lib.wallet.sync.InterfaceError";
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError: &str = "org.monfluo.wallet.lib.wallet.sync.InterfaceError$InternalError";
     pub const CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError__METHOD__init1__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String));
@@ -751,6 +753,7 @@ pub struct JniCache {
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorNodeNotSynced: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorCouldNotFetchBlocks: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork: Global<JClass<'static>>,
+    pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_WalletSyncError: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_InterfaceError: Global<JClass<'static>>,
     pub class__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError: Global<JClass<'static>>,
@@ -839,6 +842,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorNodeNotSynced = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorNodeNotSynced);
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorCouldNotFetchBlocks = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorCouldNotFetchBlocks);
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork);
+    let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal);
     let class__org_monfluo_wallet_lib_wallet_sync_WalletSyncError = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncError);
     let class__org_monfluo_wallet_lib_wallet_sync_InterfaceError = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceError);
     let class__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError = load_class_as_global!(env, CLASS__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError);
@@ -921,6 +925,7 @@ pub fn init_cache<'env>(env: &mut Env<'env>) {
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorNodeNotSynced,
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorCouldNotFetchBlocks,
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork,
+            class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal,
             class__org_monfluo_wallet_lib_wallet_sync_WalletSyncError,
             class__org_monfluo_wallet_lib_wallet_sync_InterfaceError,
             class__org_monfluo_wallet_lib_wallet_sync_InterfaceErrorInternalError,
@@ -1507,6 +1512,16 @@ pub fn new_sync_error<'env>(
                 class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork,
                 CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorWrongNodeNetwork__METHOD__init2__SIGNATURE,
                 &[JValue::Object(&java_nettype), JValue::Object(&java_wallet_network)]
+            )
+        }
+        SyncError::Fatal { error } => {
+            let java_error = create_new_string!(env, error);
+            create_new_object!(
+                env,
+                cache,
+                class__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal,
+                CLASS__org_monfluo_wallet_lib_wallet_sync_WalletSyncErrorFatal__METHOD__init1__SIGNATURE,
+                &[JValue::Object(&java_error)]
             )
         }
     }

@@ -28,6 +28,12 @@ sealed interface WalletSyncError {
     ) : WalletSyncError {
         override fun toString(): String = "Node is on network $nettype, but the wallet is on $walletNetwork"
     }
+
+    data class Fatal(
+        val error: String,
+    ) : WalletSyncError {
+        override fun toString(): String = "Fatal: $error"
+    }
 }
 
 sealed interface InterfaceError {
