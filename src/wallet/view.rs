@@ -12,7 +12,6 @@ use monero_wallet::{address::SubaddressIndex, transaction::PotentiallyPruned};
 
 use crate::{
     MoneroBytes,
-    util::HexFormatted,
     wallet::{
         TransactionWrapper, Wallet,
         state::{OutgoingPaymentType, WalletOutputWrapper, WalletState},
@@ -107,7 +106,12 @@ fn enote_views(state: &WalletState) -> Vec<enote::EnoteView> {
         .values()
         .map(|output| enote_view(state, output, current_height, current_timestamp))
         .collect::<Vec<_>>();
-    enotes.sort_by_key(|enote| (enote.height.unwrap_or(u32::MAX), enote.id.transaction_hash, enote.id.output_index));
+    enotes.sort_by_key(|enote| {
+        let height = state.transactions[&enote.id.transaction_hash]
+            .block_info
+            .map(|block_info| block_info.block.height);
+        (height.unwrap_or(u32::MAX), enote.id.transaction_hash, enote.id.output_index)
+    });
     enotes
 }
 
@@ -133,12 +137,10 @@ fn enote_view(state: &WalletState, output: &WalletOutputWrapper, current_height:
         account_index,
         address_index,
         amount: output.inner.commitment().amount,
-        is_coinbase: state.is_coinbase(&transaction_hash),
         is_spent,
         is_unlocked,
-        height: block_height,
         global_output_index: output.inner.index_on_blockchain(),
-        public_key: HexFormatted::borrowed(&output.inner.key().compress().to_bytes()).to_string(),
+        public_key: output.inner.key().compress().to_bytes(),
     }
 }
 
@@ -226,6 +228,7 @@ fn transaction_views_of<P: PotentiallyPruned>(state: &WalletState, wallet: &Wall
                         .collect()
                 });
 
+            let is_coinbase = state.is_coinbase(&raw_transaction.hash);
             transaction::TransactionView {
                 transaction_hash: raw_transaction.hash,
                 timestamp: raw_transaction
@@ -238,6 +241,8 @@ fn transaction_views_of<P: PotentiallyPruned>(state: &WalletState, wallet: &Wall
                     .as_ref()
                     .zip(current_height)
                     .map_or(0, |(block_info, current_height)| current_height.saturating_sub(block_info.block.height - 1)),
+                required_confirmations: crate::required_confirmations(is_coinbase),
+                is_coinbase,
                 block_info: raw_transaction
                     .block_info
                     .map(|block_info| TransactionBlockInfoView {

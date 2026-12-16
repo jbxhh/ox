@@ -25,6 +25,10 @@ pub const CONFIRMATIONS: u32 = 10;
 pub const COINBASE_CONFIRMATIONS: u32 = 60;
 pub const TARGET_BLOCK_TIME: u64 = 120_000;
 
+pub fn required_confirmations(is_coinbase: bool) -> u32 {
+    if is_coinbase { COINBASE_CONFIRMATIONS } else { CONFIRMATIONS }
+}
+
 pub const MAINNET_CONSTANTS: NetworkConstants = NetworkConstants {
     genesis_block_hash: "418015bb9ae982a1975da7d79277c2705727a56894ba0fb246adaabb1f4632e3",
     genesis_block_hash_bytes: [65, 128, 21, 187, 154, 233, 130, 161, 151, 93, 167, 215, 146, 119, 194, 112, 87, 39, 165, 104, 148, 186, 15, 178, 70, 173, 170, 187, 31, 70, 50, 227],

@@ -372,7 +372,7 @@ impl WalletState {
     }
 
     pub(crate) fn required_confirmations(&self, transaction_hash: &MoneroBytes) -> u32 {
-        if self.is_coinbase(transaction_hash) { crate::COINBASE_CONFIRMATIONS } else { crate::CONFIRMATIONS }
+        crate::required_confirmations(self.is_coinbase(transaction_hash))
     }
 
     pub(crate) fn find_available_wallet_outputs(&self, account_index: u32, filter: &EnoteFilter) -> Vec<WalletOutput> {

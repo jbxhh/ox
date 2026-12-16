@@ -38,6 +38,8 @@ pub struct TransactionView {
     pub timestamp: u64,
     pub fee: u64,
     pub confirmations: u32,
+    pub required_confirmations: u32,
+    pub is_coinbase: bool,
     pub block_info: Option<TransactionBlockInfoView>,
     pub inputs: Vec<TransactionViewInput>,
     pub spends: Vec<TransactionViewSpend>,
