@@ -15,11 +15,11 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.MoneroUnit
-import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.SimpleTextWatcher
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.lib.data.TransactionDirection
+import org.monfluo.wallet.lib.ext.TransactionViewEnriched
 import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.max

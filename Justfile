@@ -84,23 +84,23 @@ oxide-jni-build-android-all-release: oxide-jni-build-android-arm32-release oxide
 
 [group('oxide-kotlin')]
 oxide-kotlin-lint:
-    ./gradlew :monfluo-oxide-kotlin:ktlintCheck
+    ./gradlew :monfluo-oxide-kotlin:ktlintCheck :monfluo-oxide-kotlin-ext:ktlintCheck
 
 [group('oxide-kotlin')]
 oxide-kotlin-format:
-    ./gradlew :monfluo-oxide-kotlin:ktlintFormat
+    ./gradlew :monfluo-oxide-kotlin:ktlintFormat :monfluo-oxide-kotlin-ext:ktlintFormat
 
 [group('oxide-kotlin')]
 oxide-kotlin-clean:
-    ./gradlew :monfluo-oxide-kotlin:clean
+    ./gradlew :monfluo-oxide-kotlin:clean :monfluo-oxide-kotlin-ext:clean
 
 [group('oxide-kotlin')]
 oxide-kotlin-test:
-    export LD_LIBRARY_PATH=$(realpath monfluo-oxide-jni/target/debug) && ./gradlew :monfluo-oxide-kotlin:test --rerun-tasks
+    export LD_LIBRARY_PATH=$(realpath monfluo-oxide-jni/target/debug) && ./gradlew :monfluo-oxide-kotlin:test :monfluo-oxide-kotlin-ext:test --rerun-tasks
 
 [group('oxide-kotlin')]
 oxide-kotlin-build:
-    ./gradlew :monfluo-oxide-kotlin:build
+    ./gradlew :monfluo-oxide-kotlin:build :monfluo-oxide-kotlin-ext:build
 
 
 [group('app')]

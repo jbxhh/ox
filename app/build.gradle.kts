@@ -144,6 +144,7 @@ dependencies {
     implementation("com.google.android.material:material:1.13.0")
     // Oxide
     implementation(project(":monfluo-oxide-kotlin"))
+    implementation(project(":monfluo-oxide-kotlin-ext"))
     // Android component required by rustls-platform-verifier, its version is resolved from the Cargo lockfile
     implementation("org.rustls:rustls-platform-verifier")
     // Logging

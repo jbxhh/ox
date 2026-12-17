@@ -15,12 +15,12 @@ import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterTransactionDetails
 import org.monfluo.wallet.android.livedata.combineLiveDatas
-import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
+import org.monfluo.wallet.lib.ext.TransactionViewEnriched
 import timber.log.Timber
 import kotlin.math.max
 

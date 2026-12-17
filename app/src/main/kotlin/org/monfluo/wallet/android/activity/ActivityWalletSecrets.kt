@@ -20,13 +20,13 @@ import androidx.lifecycle.ViewModel
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.data.next
 import org.monfluo.wallet.android.livedata.combineLiveDatas
-import org.monfluo.wallet.android.model.WalletViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.util.Helper.clipBoardCopy
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.android.util.component.ActivityMonero
 import org.monfluo.wallet.lib.data.WalletSeedView
+import org.monfluo.wallet.lib.ext.WalletViewEnriched
 import org.monfluo.wallet.lib.seed.MoneroSeedLanguage
 import org.monfluo.wallet.lib.seed.SeedType
 import org.monfluo.wallet.lib.wallet.Wallet

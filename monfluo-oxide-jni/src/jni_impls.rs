@@ -3,7 +3,10 @@ use jni::{
     vm::JavaVM,
 };
 use tracing::error;
-use tracing_subscriber::prelude::*;
+use tracing_subscriber::{
+    filter::{EnvFilter, LevelFilter},
+    prelude::*,
+};
 
 pub mod address;
 pub mod daemon;
@@ -28,7 +31,12 @@ pub extern "system" fn JNI_OnLoad(
 }
 
 fn init_tracing() {
-    let registry = tracing_subscriber::registry().with(tracing_subscriber::fmt::layer());
+    let filter = EnvFilter::builder()
+        .with_default_directive(LevelFilter::DEBUG.into())
+        .from_env_lossy();
+    let registry = tracing_subscriber::registry()
+        .with(filter)
+        .with(tracing_subscriber::fmt::layer());
 
     #[cfg(target_os = "android")]
     {

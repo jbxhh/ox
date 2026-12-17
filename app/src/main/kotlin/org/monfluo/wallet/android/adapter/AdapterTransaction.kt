@@ -13,9 +13,9 @@ import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.MoneroUnit
-import org.monfluo.wallet.android.model.TransactionViewEnriched
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.lib.data.TransactionDirection
+import org.monfluo.wallet.lib.ext.TransactionViewEnriched
 import java.util.Date
 
 private const val VIEW_TYPE_ITEM: Int = 0

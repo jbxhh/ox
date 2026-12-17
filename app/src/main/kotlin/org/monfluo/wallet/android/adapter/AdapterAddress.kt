@@ -24,9 +24,9 @@ import android.widget.RadioButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.model.AddressViewEnriched
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
+import org.monfluo.wallet.lib.ext.AddressViewEnriched
 
 class AdapterAddress(
     private var addresses: List<AddressViewEnriched>,

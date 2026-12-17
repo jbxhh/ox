@@ -1,4 +1,4 @@
-package org.monfluo.wallet.android.model
+package org.monfluo.wallet.lib.ext
 
 import org.monfluo.wallet.lib.data.Balance
 import org.monfluo.wallet.lib.data.WalletView

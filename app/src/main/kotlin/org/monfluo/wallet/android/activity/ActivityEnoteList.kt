@@ -18,13 +18,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterEnote
-import org.monfluo.wallet.android.model.EnoteViewEnriched
 import org.monfluo.wallet.android.model.toKey
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
+import org.monfluo.wallet.lib.ext.EnoteViewEnriched
 import kotlin.math.max
 
 class ActivityEnoteList : ActivityMonero() {

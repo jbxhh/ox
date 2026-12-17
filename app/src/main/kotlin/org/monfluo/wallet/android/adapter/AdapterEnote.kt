@@ -23,10 +23,10 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
-import org.monfluo.wallet.android.model.EnoteViewEnriched
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.util.TextHelper
 import org.monfluo.wallet.lib.data.EnoteId
+import org.monfluo.wallet.lib.ext.EnoteViewEnriched
 import java.text.NumberFormat
 
 class AdapterEnote(

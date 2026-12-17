@@ -30,9 +30,7 @@ import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.model.TransactionDestination
 import org.monfluo.wallet.android.model.TransactionDestinationResolved
 import org.monfluo.wallet.android.model.TransactionDestinationWithAmount
-import org.monfluo.wallet.android.model.WalletViewEnriched
 import org.monfluo.wallet.android.model.enoteIdFromKey
-import org.monfluo.wallet.android.model.enrich
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Constants.FOREGROUND_SERVICE_NOTIFICATION_CHANNEL
 import org.monfluo.wallet.android.util.Constants.TRANSFERS_NOTIFICATION_CHANNEL
@@ -46,6 +44,8 @@ import org.monfluo.wallet.lib.data.FeePriority
 import org.monfluo.wallet.lib.data.NodeInfo
 import org.monfluo.wallet.lib.data.Payment
 import org.monfluo.wallet.lib.data.TransactionView
+import org.monfluo.wallet.lib.ext.WalletViewEnriched
+import org.monfluo.wallet.lib.ext.enrich
 import org.monfluo.wallet.lib.wallet.Daemon
 import org.monfluo.wallet.lib.wallet.Wallet
 import org.monfluo.wallet.lib.wallet.sync.WalletSyncObserver

@@ -17,14 +17,14 @@ import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.adapter.AdapterAddress
 import org.monfluo.wallet.android.adapter.AdapterAddress.AdapterAddressListener
-import org.monfluo.wallet.android.model.AddressViewEnriched
-import org.monfluo.wallet.android.model.WalletViewEnriched
 import org.monfluo.wallet.android.service.wallet.WalletService
 import org.monfluo.wallet.android.service.wallet.WalletWithData
 import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper.clipBoardCopy
 import org.monfluo.wallet.android.util.PreferenceUtils
 import org.monfluo.wallet.android.util.component.ActivityMonero
+import org.monfluo.wallet.lib.ext.AddressViewEnriched
+import org.monfluo.wallet.lib.ext.WalletViewEnriched
 import kotlin.math.max
 
 class ActivityReceive : ActivityMonero() {
