@@ -157,7 +157,7 @@ class AdapterTransaction(
             if (transaction.confirmations == 0) {
                 confirmationsTextView.text = transactionStatusUnconfirmedText
                 confirmationsTextView.setTypeface(null, Typeface.ITALIC)
-            } else if (transaction.confirmations < 10) {
+            } else if (transaction.confirmations < transaction.requiredConfirmations) {
                 confirmationsTextView.text = itemView.resources.getString(R.string.transaction_confirming, transaction.confirmations.toString())
                 confirmationsTextView.setTypeface(null, Typeface.ITALIC)
             } else {

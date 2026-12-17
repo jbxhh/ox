@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.RecyclerView
 import org.monfluo.wallet.android.R
 import org.monfluo.wallet.android.model.MoneroUnit
 import org.monfluo.wallet.android.model.TransactionViewEnriched
-import org.monfluo.wallet.android.util.Constants
 import org.monfluo.wallet.android.util.Helper
 import org.monfluo.wallet.android.util.SimpleTextWatcher
 import org.monfluo.wallet.android.util.TextHelper
@@ -367,7 +366,7 @@ class AdapterTransactionDetails(
                 confirmationsTextView.setTypeface(null, Typeface.ITALIC)
             } else {
                 confirmationsText = itemView.resources.getString(R.string.recycler_view_item_transaction_details_confirmations, NumberFormat.getInstance().format(transaction.confirmations))
-                if (transaction.confirmations >= Constants.CONFIRMATIONS) {
+                if (transaction.confirmations >= transaction.requiredConfirmations) {
                     confirmationsTextView.setTypeface(null, Typeface.NORMAL)
                 } else {
                     confirmationsTextView.setTypeface(null, Typeface.ITALIC)

@@ -166,7 +166,7 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilterExcept: &str = "org.monfluo.wallet.lib.data.EnoteFilter$Except";
     pub const CLASS__org_monfluo_wallet_lib_data_EnoteFilter__FIELD__ids: &str = "ids";
     pub const CLASS__org_monfluo_wallet_lib_data_EnoteView: &str = "org.monfluo.wallet.lib.data.EnoteView";
-    pub const CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init10__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_EnoteId), JAVA_INT, JAVA_INT, JAVA_LONG, JAVA_BOOLEAN, JAVA_BOOLEAN, JAVA_BOOLEAN, java_class!(CLASS__java_lang_Integer), JAVA_LONG, java_class!(CLASS__java_lang_String));
+    pub const CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init8__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_EnoteId), JAVA_INT, JAVA_INT, JAVA_LONG, JAVA_BOOLEAN, JAVA_BOOLEAN, JAVA_LONG, java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes: &str = "org.monfluo.wallet.lib.data.MoneroBytes";
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes__METHOD__init1__SIGNATURE: &str = java_constructor!(java_array!(JAVA_BYTE));
     pub const CLASS__org_monfluo_wallet_lib_data_MoneroBytes__FIELD__hash: &str = "hash";
@@ -183,7 +183,7 @@ mod constants {
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewSpend__METHOD__init3__SIGNATURE: &str = java_constructor!(java_class!(CLASS__java_lang_String), JAVA_LONG, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionViewSpendType));
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionViewSpendType: &str = "org.monfluo.wallet.lib.data.TransactionViewSpendType";
     pub const CLASS__org_monfluo_wallet_lib_data_TransactionView: &str = "org.monfluo.wallet.lib.data.TransactionView";
-    pub const CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init9__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes), JAVA_LONG, JAVA_LONG, JAVA_INT, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
+    pub const CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init11__SIGNATURE: &str = java_constructor!(java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes), JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_BOOLEAN, java_class!(CLASS__org_monfluo_wallet_lib_data_TransactionBlockInfo), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__java_util_List), java_class!(CLASS__org_monfluo_wallet_lib_data_MoneroBytes));
 
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo: &str = "org.monfluo.wallet.lib.data.NodeInfo";
     pub const CLASS__org_monfluo_wallet_lib_data_NodeInfo__METHOD__init2__SIGNATURE: &str = java_constructor!(JAVA_INT, JAVA_INT);
@@ -1755,10 +1755,8 @@ pub fn new_enote_view<'env>(
         account_index,
         address_index,
         amount,
-        is_coinbase,
         is_spent,
         is_unlocked,
-        height,
         global_output_index,
         public_key,
     } = enote_view;
@@ -1766,28 +1764,22 @@ pub fn new_enote_view<'env>(
     let java_account_index = *account_index as jint;
     let java_address_index = *address_index as jint;
     let java_amount = *amount as jlong;
-    let java_is_coinbase = *is_coinbase as jboolean;
     let java_is_spent = *is_spent as jboolean;
     let java_is_unlocked = *is_unlocked as jboolean;
-    let java_height = height.map_or(JObject::null(), |height| {
-        new_integer(env, cache, height as i32)
-    });
     let java_global_output_index = *global_output_index as jlong;
-    let java_public_key = create_new_string!(env, public_key);
+    let java_public_key = new_monero_bytes(env, cache, public_key);
     create_new_object!(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_EnoteView,
-        CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init10__SIGNATURE,
+        CLASS__org_monfluo_wallet_lib_data_EnoteView__METHOD__init8__SIGNATURE,
         &[
             JValue::Object(&java_id),
             JValue::Int(java_account_index),
             JValue::Int(java_address_index),
             JValue::Long(java_amount),
-            JValue::Bool(java_is_coinbase),
             JValue::Bool(java_is_spent),
             JValue::Bool(java_is_unlocked),
-            JValue::Object(&java_height),
             JValue::Long(java_global_output_index),
             JValue::Object(&java_public_key)
         ]
@@ -2075,6 +2067,8 @@ pub fn new_transaction_view<'env>(
         fee,
         inputs,
         confirmations,
+        required_confirmations,
+        is_coinbase,
         block_info,
         spends,
         spent_address_indices,
@@ -2084,6 +2078,8 @@ pub fn new_transaction_view<'env>(
     let java_timestamp = *timestamp as jlong;
     let java_fee = *fee as jlong;
     let java_confirmations = *confirmations as jint;
+    let java_required_confirmations = *required_confirmations as jint;
+    let java_is_coinbase = *is_coinbase as jboolean;
     let java_block_info = block_info
         .as_ref()
         .map(|block_info| new_transaction_block_info(env, cache, block_info))
@@ -2115,12 +2111,14 @@ pub fn new_transaction_view<'env>(
         env,
         cache,
         class__org_monfluo_wallet_lib_data_TransactionView,
-        CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init9__SIGNATURE,
+        CLASS__org_monfluo_wallet_lib_data_TransactionView__METHOD__init11__SIGNATURE,
         &[
             JValue::Object(&java_transaction_hash),
             JValue::Long(java_timestamp),
             JValue::Long(java_fee),
             JValue::Int(java_confirmations),
+            JValue::Int(java_required_confirmations),
+            JValue::Bool(java_is_coinbase),
             JValue::Object(&java_block_info),
             JValue::Object(&java_inputs),
             JValue::Object(&java_spends),

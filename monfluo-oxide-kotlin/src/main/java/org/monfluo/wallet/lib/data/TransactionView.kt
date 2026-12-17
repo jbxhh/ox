@@ -5,6 +5,8 @@ data class TransactionView(
     val timestamp: Long,
     val fee: Long,
     val confirmations: Int,
+    val requiredConfirmations: Int,
+    val isCoinbase: Boolean,
     val blockInfo: TransactionBlockInfo?,
     val inputs: List<TransactionViewInput>,
     val spends: List<TransactionViewSpend>,

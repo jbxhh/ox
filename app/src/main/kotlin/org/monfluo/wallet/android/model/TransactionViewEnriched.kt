@@ -10,13 +10,14 @@ import org.monfluo.wallet.lib.data.TransactionViewSpend
 
 data class TransactionViewEnriched internal constructor(
     private val inner: TransactionView,
-    val isCoinbase: Boolean,
     val description: String?,
 ) {
     val transactionHash: MoneroBytes get() = inner.transactionHash
     val timestamp: Long get() = inner.timestamp
     val fee: Long get() = inner.fee
     val confirmations: Int get() = inner.confirmations
+    val requiredConfirmations: Int get() = inner.requiredConfirmations
+    val isCoinbase: Boolean get() = inner.isCoinbase
     val blockInfo: TransactionBlockInfo? get() = inner.blockInfo
     val inputs: List<TransactionViewInput> get() = inner.inputs
     val spends: List<TransactionViewSpend> get() = inner.spends

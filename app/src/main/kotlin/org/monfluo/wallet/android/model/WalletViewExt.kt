@@ -66,12 +66,10 @@ fun WalletView.enrich(
                 isFrozen = enote.id in frozenEnotes,
             )
         }
-    val coinbaseTransactionHashes = enotes.filter { it.isCoinbase }.map { it.id.transactionHash }.toSet()
     val enrichedTransactions =
         transactions.map { transaction ->
             TransactionViewEnriched(
                 inner = transaction,
-                isCoinbase = transaction.transactionHash in coinbaseTransactionHashes,
                 description = transactionDescriptions[transaction.transactionHash],
             )
         }

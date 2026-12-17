@@ -7,8 +7,7 @@ import org.monfluo.wallet.android.util.PreferenceUtils
 import timber.log.Timber
 
 abstract class ActivityBase : AppCompatActivity() {
-    protected inline fun <reified T> intentExtraOrNull(key: String): T? =
-        intent.extras?.takeIf { it.containsKey(key) }?.get(key) as? T
+    protected inline fun <reified T> intentExtraOrNull(key: String): T? = intent.extras?.takeIf { it.containsKey(key) }?.get(key) as? T
 
     protected inline fun <reified T> requireExtraOrFinish(key: String): T? {
         val value = intentExtraOrNull<T>(key)

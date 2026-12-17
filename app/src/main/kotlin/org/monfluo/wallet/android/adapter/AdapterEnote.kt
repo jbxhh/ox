@@ -117,7 +117,7 @@ class AdapterEnote(
             val outpointTextView = itemView.findViewById<TextView>(R.id.enote_coin_textview)
             val balanceString = TextHelper.getDisplayAmount(enote.amount, MoneroUnit.MONERO, streetMode)
             amountTextView.text = itemView.resources.getString(R.string.tx_amount_no_prefix, balanceString)
-            pubKeyTextView.text = enote.publicKey
+            pubKeyTextView.text = enote.publicKey.toString()
             addressTextView.text = TextHelper.formatAddress(enote.address)
             globalIdxTextView.text =
                 itemView.resources.getString(
