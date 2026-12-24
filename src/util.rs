@@ -6,7 +6,7 @@ use std::{
     str::FromStr,
 };
 
-use monero_wallet::{address::SubaddressIndex, ed25519::Scalar};
+use monero_wallet::{address::SubaddressIndex, ed25519::Scalar, interface::BlocksRequest};
 use zeroize::Zeroizing;
 
 use crate::MoneroBytes;
@@ -62,6 +62,26 @@ impl Display for SubaddressIndexDisplay {
         write!(f, "{}", address)?;
 
         Ok(())
+    }
+}
+
+pub(crate) struct BlocksRequestDisplay<'slice>(pub &'slice BlocksRequest);
+
+impl Display for BlocksRequestDisplay<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.0 {
+            BlocksRequest::Height(height) => write!(f, "Height({height})"),
+            BlocksRequest::Hashes(hashes) => {
+                write!(f, "Hashes([")?;
+                for (index, hash) in hashes.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{}", HexFormatted::borrowed(hash))?;
+                }
+                f.write_str("])")
+            }
+        }
     }
 }
 
@@ -183,6 +203,18 @@ mod tests {
     #[test]
     fn test_hex_to_bytes_invalid_chars() {
         assert!(hex_to_bytes("1zz").is_none());
+    }
+
+    #[test]
+    fn test_blocks_request_display_height() {
+        let request = BlocksRequest::from_height(42);
+        assert_eq!(BlocksRequestDisplay(&request).to_string(), "Height(42)");
+    }
+
+    #[test]
+    fn test_blocks_request_display_hashes() {
+        let request = BlocksRequest::from_hashes([0x00; 32], &[[0xff; 32]]);
+        assert_eq!(BlocksRequestDisplay(&request).to_string(), "Hashes([ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, 0000000000000000000000000000000000000000000000000000000000000000])");
     }
 
     #[test]

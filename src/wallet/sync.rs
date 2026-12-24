@@ -185,7 +185,7 @@ fn scan_block(scanner: &Scanner, block: ScannableBlock) -> Result<ScanResult, Sc
 }
 
 async fn fetch_blocks(daemon: Arc<MoneroDaemon<MonfluoTransport>>, blocks_request: BlocksRequest, pool_info_since: u64) -> Result<monero_wallet::interface::UnvalidatedScannableBlocksWithMempool, monero_wallet::interface::InterfaceError> {
-    debug!("Fetching blocks using blocks request {blocks_request:?} and with pool info since {pool_info_since}");
+    debug!("Fetching blocks using blocks request {} and with pool info since {pool_info_since}", crate::util::BlocksRequestDisplay(&blocks_request));
     daemon
         .get_blocks_bin(blocks_request, monero_wallet::interface::RequestedInfo::BlocksAndMempool, pool_info_since, None)
         .await
