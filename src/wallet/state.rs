@@ -76,16 +76,16 @@ impl TrackedAddresses {
     }
 
     pub fn increment_last_tracked_address(&mut self, account: u32) -> u32 {
-        while self.tracked_addresses.len() < account as usize {
-            self.tracked_addresses.push(0);
+        while self.tracked_addresses.len() <= account as usize {
+            self.tracked_addresses.resize(account as usize + 1, 0);
         }
         self.tracked_addresses[account as usize] += 1;
         self.tracked_addresses[account as usize]
     }
 
     pub fn set_last_tracked_address(&mut self, account: u32, address: u32) {
-        while self.tracked_addresses.len() < account as usize {
-            self.tracked_addresses.push(0);
+        while self.tracked_addresses.len() <= account as usize {
+            self.tracked_addresses.resize(account as usize + 1, 0);
         }
         if self.tracked_addresses[account as usize] < address {
             self.tracked_addresses[account as usize] = address;
