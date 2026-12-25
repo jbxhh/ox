@@ -110,9 +110,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cc"
-version = "1.15.0"
+version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
+checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -838,12 +838,13 @@ dependencies = [
 
 [[package]]
 name = "js-sys"
-version = "0.3.107"
+version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
+checksum = "33915f1f0a132c7128a9498205a2a52446ad796544e3e3b95dda059c48b7a849"
 dependencies = [
  "cfg-if",
  "futures-util",
+ "tokio",
  "wasm-bindgen",
 ]
 
@@ -946,69 +947,35 @@ dependencies = [
 [[package]]
 name = "monero-address"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
- "monero-base58 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
+ "curve25519-dalek",
+ "monero-base58",
+ "monero-ed25519",
+ "monero-io",
+ "monero-primitives",
  "strum",
  "strum_macros",
  "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-address"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "monero-base58 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "thiserror 2.0.24",
- "zeroize",
 ]
 
 [[package]]
 name = "monero-base58"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "std-shims",
-]
-
-[[package]]
-name = "monero-base58"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-primitives",
  "std-shims",
 ]
 
 [[package]]
 name = "monero-borromean"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "std-shims",
- "zeroize",
-]
-
-[[package]]
-name = "monero-borromean"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-ed25519",
+ "monero-io",
  "std-shims",
  "zeroize",
 ]
@@ -1016,29 +983,13 @@ dependencies = [
 [[package]]
 name = "monero-bulletproofs"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
- "monero-bulletproofs-generators 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "rand_core 0.6.4",
- "std-shims",
- "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-bulletproofs"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "monero-bulletproofs-generators 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-bulletproofs-generators",
+ "monero-ed25519",
+ "monero-io",
+ "monero-primitives",
  "rand_core 0.6.4",
  "std-shims",
  "thiserror 2.0.24",
@@ -1048,53 +999,24 @@ dependencies = [
 [[package]]
 name = "monero-bulletproofs-generators"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "std-shims",
-]
-
-[[package]]
-name = "monero-bulletproofs-generators"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-ed25519",
+ "monero-io",
+ "monero-primitives",
  "std-shims",
 ]
 
 [[package]]
 name = "monero-clsag"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
  "group",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "rand_chacha",
- "rand_core 0.6.4",
- "std-shims",
- "subtle",
- "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-clsag"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "group",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-ed25519",
+ "monero-io",
  "rand_chacha",
  "rand_core 0.6.4",
  "std-shims",
@@ -1105,14 +1027,14 @@ dependencies = [
 
 [[package]]
 name = "monero-daemon-rpc"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+version = "0.2.0"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "hex",
- "monero-address 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-epee 0.2.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-interface 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-oxide 0.1.4-alpha (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
+ "monero-address",
+ "monero-epee",
+ "monero-interface",
+ "monero-oxide",
  "serde",
  "serde_json",
  "std-shims",
@@ -1121,26 +1043,11 @@ dependencies = [
 [[package]]
 name = "monero-ed25519"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "crypto-bigint",
  "curve25519-dalek",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "rand_core 0.6.4",
- "sha3",
- "std-shims",
- "subtle",
- "zeroize",
-]
-
-[[package]]
-name = "monero-ed25519"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "crypto-bigint",
- "curve25519-dalek",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-io",
  "rand_core 0.6.4",
  "sha3",
  "std-shims",
@@ -1150,65 +1057,39 @@ dependencies = [
 
 [[package]]
 name = "monero-epee"
-version = "0.2.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-
-[[package]]
-name = "monero-epee"
-version = "0.2.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+version = "0.2.1"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 
 [[package]]
 name = "monero-epee-derive"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo#cf4dfac563de75f77c71520a9e9004404554203c"
+source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo-2026-12-25#f410fa4473abf88ed7d623ee3d10a67ddc17f693"
 
 [[package]]
 name = "monero-epee-traits"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo#cf4dfac563de75f77c71520a9e9004404554203c"
+source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo-2026-12-25#f410fa4473abf88ed7d623ee3d10a67ddc17f693"
 dependencies = [
- "monero-epee 0.2.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-epee",
 ]
 
 [[package]]
 name = "monero-interface"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+version = "0.2.1"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "hex",
- "monero-oxide 0.1.4-alpha (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
+ "monero-oxide",
  "std-shims",
  "strum",
  "strum_macros",
  "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-interface"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "hex",
- "monero-oxide 0.1.4-alpha (git+https://codeberg.org/Monfluo/monero-oxide)",
- "std-shims",
- "thiserror 2.0.24",
- "zeroize",
 ]
 
 [[package]]
 name = "monero-io"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "std-shims",
-]
-
-[[package]]
-name = "monero-io"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "std-shims",
 ]
@@ -1216,24 +1097,11 @@ dependencies = [
 [[package]]
 name = "monero-mlsag"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "std-shims",
- "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-mlsag"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-ed25519",
+ "monero-io",
  "std-shims",
  "thiserror 2.0.24",
  "zeroize",
@@ -1241,36 +1109,18 @@ dependencies = [
 
 [[package]]
 name = "monero-oxide"
-version = "0.1.4-alpha"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+version = "0.1.0"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
  "hex-literal 1.1.0",
- "monero-borromean 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-bulletproofs 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-clsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-mlsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "std-shims",
- "zeroize",
-]
-
-[[package]]
-name = "monero-oxide"
-version = "0.1.4-alpha"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "hex-literal 1.1.0",
- "monero-borromean 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-bulletproofs 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-clsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-ed25519 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-io 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-mlsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-primitives 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-borromean",
+ "monero-bulletproofs",
+ "monero-clsag",
+ "monero-ed25519",
+ "monero-io",
+ "monero-mlsag",
+ "monero-primitives",
  "std-shims",
  "zeroize",
 ]
@@ -1278,15 +1128,7 @@ dependencies = [
 [[package]]
 name = "monero-primitives"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "sha3",
-]
-
-[[package]]
-name = "monero-primitives"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "sha3",
 ]
@@ -1294,7 +1136,7 @@ dependencies = [
 [[package]]
 name = "monero-seed"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo#cf4dfac563de75f77c71520a9e9004404554203c"
+source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo-2026-12-25#f410fa4473abf88ed7d623ee3d10a67ddc17f693"
 dependencies = [
  "curve25519-dalek",
  "rand_core 0.6.4",
@@ -1307,36 +1149,15 @@ dependencies = [
 
 [[package]]
 name = "monero-wallet"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
+version = "0.2.0"
+source = "git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo-2026-12-25#a0d434fa94291580c2865cfa41f539ec36a36c5d"
 dependencies = [
  "curve25519-dalek",
  "hex",
- "monero-address 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-clsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-interface 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-oxide 0.1.4-alpha (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "rand 0.8.8",
- "rand_chacha",
- "rand_core 0.6.4",
- "rand_distr",
- "std-shims",
- "subtle",
- "thiserror 2.0.24",
- "zeroize",
-]
-
-[[package]]
-name = "monero-wallet"
-version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-oxide#60ec8bebf9ce298b88cbd0801fd65cda7a8dd79c"
-dependencies = [
- "curve25519-dalek",
- "hex",
- "monero-address 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-clsag 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-interface 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
- "monero-oxide 0.1.4-alpha (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-address",
+ "monero-clsag",
+ "monero-interface",
+ "monero-oxide",
  "rand 0.8.8",
  "rand_chacha",
  "rand_core 0.6.4",
@@ -1350,12 +1171,12 @@ dependencies = [
 [[package]]
 name = "monero-wallet-util"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo#cf4dfac563de75f77c71520a9e9004404554203c"
+source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo-2026-12-25#f410fa4473abf88ed7d623ee3d10a67ddc17f693"
 dependencies = [
  "monero-epee-derive",
  "monero-epee-traits",
  "monero-seed",
- "monero-wallet 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide)",
+ "monero-wallet",
  "polyseed",
  "rand_core 0.6.4",
  "std-shims",
@@ -1366,15 +1187,15 @@ dependencies = [
 [[package]]
 name = "monfluo-oxide"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monfluo-oxide#24a6b32378cd88db1e3a4633478250176e65cb0c"
+source = "git+https://codeberg.org/Monfluo/monfluo-oxide#dc2d42456d8f83b1fce1e10120a39aa3c3081e65"
 dependencies = [
  "cuprate-cryptonight",
  "curve25519-dalek",
  "digest_auth",
  "futures-util",
  "monero-daemon-rpc",
- "monero-interface 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
- "monero-wallet 0.1.0 (git+https://codeberg.org/Monfluo/monero-oxide.git?branch=monfluo)",
+ "monero-interface",
+ "monero-wallet",
  "monero-wallet-util",
  "rand 0.8.8",
  "rand_chacha",
@@ -1483,7 +1304,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "polyseed"
 version = "0.1.0"
-source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo#cf4dfac563de75f77c71520a9e9004404554203c"
+source = "git+https://codeberg.org/Monfluo/monero-wallet-util.git?branch=monfluo-2026-12-25#f410fa4473abf88ed7d623ee3d10a67ddc17f693"
 dependencies = [
  "pbkdf2",
  "rand_core 0.6.4",
@@ -2435,9 +2256,9 @@ checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
 
 [[package]]
 name = "wasm-bindgen"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
+checksum = "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
 dependencies = [
  "cfg-if",
  "rustversion",
@@ -2447,20 +2268,19 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-futures"
-version = "0.4.80"
+version = "0.4.81"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e14e0327cb5368ad60ccb22d04a9827a693c95a926d8d125e9fa39e0baec501"
+checksum = "251b574f4957d9436b8af2536b4a26570593b4d752187881b07d9e231d5e608c"
 dependencies = [
  "js-sys",
- "tokio",
  "wasm-bindgen",
 ]
 
 [[package]]
 name = "wasm-bindgen-macro"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9"
+checksum = "d872aa2e0562d356030319721e531a8ed7d9a5993665fdbec34164f39b91b1a8"
 dependencies = [
  "quote",
  "wasm-bindgen-macro-support",
@@ -2468,9 +2288,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro-support"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a"
+checksum = "7ee02243e690d838d8614750216a99a50c90d06273916bfe0fc863c708b95fe1"
 dependencies = [
  "bumpalo",
  "proc-macro2",
@@ -2481,18 +2301,18 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-shared"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
+checksum = "dade1fafdb9d96e4fe7a4797eab844745770c213fed7782d44f9315167bc87b4"
 dependencies = [
  "unicode-ident",
 ]
 
 [[package]]
 name = "web-sys"
-version = "0.3.107"
+version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88"
+checksum = "9c9d4be7b2cd23cc3846041f92aad9858065ac34a8c384770c82e5f6a5a2f937"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
