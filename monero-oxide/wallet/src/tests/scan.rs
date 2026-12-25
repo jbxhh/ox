@@ -147,7 +147,7 @@ fn scan_long_encrypted_amount() {
   // Prepare scanner
   let spend_pub = Point::from(&(*spend_key).into() * ED25519_BASEPOINT_TABLE);
   let view = ViewPair::new(spend_pub, view_key).unwrap();
-  let mut scanner = Scanner::new(view);
+  let scanner = Scanner::new(view);
 
   // Prepare scannable block
   let txs: Vec<Transaction<Pruned>> = vec![tx];

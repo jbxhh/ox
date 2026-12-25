@@ -109,7 +109,7 @@ pub async fn get_miner_tx_output(
   rpc: &MoneroDaemon<SimpleRequestTransport>,
   view: &ViewPair,
 ) -> WalletOutput {
-  let mut scanner = Scanner::new(view.clone());
+  let scanner = Scanner::new(view.clone());
 
   // Mine 60 blocks to unlock a miner TX
   let start = rpc.latest_block_number().await.unwrap() + 1;

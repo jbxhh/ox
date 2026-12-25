@@ -15,7 +15,7 @@ test!(
       builder.add_payment(addr, 2_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 2_000_000_000_000);
@@ -91,7 +91,7 @@ test!(
       builder.add_payment(addr, 2_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 2_000_000_000_000);

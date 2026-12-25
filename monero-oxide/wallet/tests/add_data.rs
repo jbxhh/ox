@@ -20,7 +20,7 @@ test!(
       builder.add_payment(addr, 5);
       (builder.build().unwrap(), (arbitrary_data,))
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, data: (Vec<u8>,)| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, data: (Vec<u8>,)| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -46,7 +46,7 @@ test!(
       builder.add_payment(addr, 5);
       (builder.build().unwrap(), data)
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, data: Vec<Vec<u8>>| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, data: Vec<Vec<u8>>| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -73,7 +73,7 @@ test!(
       builder.add_payment(addr, 5);
       (builder.build().unwrap(), data)
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, data: Vec<u8>| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, data: Vec<u8>| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);

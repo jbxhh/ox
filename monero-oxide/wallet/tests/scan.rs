@@ -19,7 +19,7 @@ test!(
       builder.add_payment(view.legacy_address(Network::Mainnet), 5);
       (builder.build().unwrap(), scanner)
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut state: Scanner| {
+    async |_rpc: Rpc, block, tx: Transaction, _, state: Scanner| {
       let output = state.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -42,7 +42,7 @@ test!(
       builder.add_payment(view.subaddress(Network::Mainnet, subaddress).unwrap(), 5);
       (builder.build().unwrap(), (scanner, subaddress))
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut state: (Scanner, SubaddressIndex)| {
+    async |_rpc: Rpc, block, tx: Transaction, _, state: (Scanner, SubaddressIndex)| {
       let output = state.0.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -64,7 +64,7 @@ test!(
       builder.add_payment(view.legacy_integrated_address(Network::Mainnet, payment_id), 5);
       (builder.build().unwrap(), (scanner, payment_id))
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut state: (Scanner, [u8; 8])| {
+    async |_rpc: Rpc, block, tx: Transaction, _, state: (Scanner, [u8; 8])| {
       let output = state.0.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -82,7 +82,7 @@ test!(
       builder.add_payment(view.address(Network::Mainnet, None, None).unwrap(), 5);
       (builder.build().unwrap(), scanner)
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut scanner: GuaranteedScanner| {
+    async |_rpc: Rpc, block, tx: Transaction, _, scanner: GuaranteedScanner| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -104,7 +104,7 @@ test!(
       builder.add_payment(view.address(Network::Mainnet, Some(subaddress), None).unwrap(), 5);
       (builder.build().unwrap(), (scanner, subaddress))
     },
-    async |_rpc: Rpc, block, tx: Tx, _, mut state: (GuaranteedScanner, SubaddressIndex)| {
+    async |_rpc: Rpc, block, tx: Tx, _, state: (GuaranteedScanner, SubaddressIndex)| {
       let output = state.0.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -125,7 +125,7 @@ test!(
       builder.add_payment(view.address(Network::Mainnet, None, Some(payment_id)).unwrap(), 5);
       (builder.build().unwrap(), (scanner, payment_id))
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut state: (GuaranteedScanner, [u8; 8])| {
+    async |_rpc: Rpc, block, tx: Transaction, _, state: (GuaranteedScanner, [u8; 8])| {
       let output = state.0.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -153,7 +153,7 @@ test!(
       );
       (builder.build().unwrap(), (scanner, payment_id, subaddress))
     },
-    async |_rpc, block, tx: Tx, _, mut state: (GuaranteedScanner, [u8; 8], SubaddressIndex)| {
+    async |_rpc, block, tx: Tx, _, state: (GuaranteedScanner, [u8; 8], SubaddressIndex)| {
       let output = state.0.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);

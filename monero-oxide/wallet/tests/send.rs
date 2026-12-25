@@ -45,7 +45,7 @@ test!(
       builder.add_payment(addr, 5);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 5);
@@ -61,7 +61,7 @@ test!(
       builder.add_payment(addr, 2_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let mut outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 2);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -78,7 +78,7 @@ test!(
       builder.add_payment(addr, 6);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 6);
@@ -96,7 +96,7 @@ test!(
       builder.add_payment(addr, 1_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -138,7 +138,7 @@ test!(
     },
     async |_rpc: Rpc, block: SB, tx: Transaction, _, views: (ViewPair, ViewPair)| {
       // Make sure the change can pick up its output
-      let mut change_scanner = Scanner::new(views.0);
+      let change_scanner = Scanner::new(views.0);
       assert_eq!(change_scanner.scan(block.clone()).unwrap().not_additionally_locked().len(), 1);
 
       // Make sure the subaddress can pick up its output
@@ -164,7 +164,7 @@ test!(
       builder.add_payment(addr, 2_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -178,7 +178,7 @@ test!(
       builder.add_payment(addr, 2);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let output = scanner.scan(block).unwrap().not_additionally_locked().swap_remove(0);
       assert_eq!(output.transaction(), tx.hash());
       assert_eq!(output.commitment().amount, 2);
@@ -193,7 +193,7 @@ test!(
       builder.add_payment(addr, 1_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -210,7 +210,7 @@ test!(
       }
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let mut scanned_tx = scanner.scan(block).unwrap().not_additionally_locked();
 
       let mut output_amounts = HashSet::new();
@@ -235,7 +235,7 @@ test!(
       builder.add_payment(addr, 1_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -262,7 +262,7 @@ test!(
 
       (builder.build().unwrap(), (scanner, subaddresses))
     },
-    async |_rpc: Rpc, block, tx: Transaction, _, mut state: (Scanner, Vec<SubaddressIndex>)| {
+    async |_rpc: Rpc, block, tx: Transaction, _, state: (Scanner, Vec<SubaddressIndex>)| {
       use std::collections::HashMap;
 
       let mut scanned_tx = state.0.scan(block).unwrap().not_additionally_locked();
@@ -294,7 +294,7 @@ test!(
       builder.add_payment(addr, 1_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -320,7 +320,7 @@ test!(
 
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let mut outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 2);
       assert_eq!(outputs[0].transaction(), tx.hash());
@@ -345,7 +345,7 @@ test!(
       builder.add_payment(addr, 1_000_000_000_000);
       (builder.build().unwrap(), ())
     },
-    async |_rpc: Rpc, block, tx: Transaction, mut scanner: Scanner, ()| {
+    async |_rpc: Rpc, block, tx: Transaction, scanner: Scanner, ()| {
       let outputs = scanner.scan(block).unwrap().not_additionally_locked();
       assert_eq!(outputs.len(), 1);
       assert_eq!(outputs[0].transaction(), tx.hash());
