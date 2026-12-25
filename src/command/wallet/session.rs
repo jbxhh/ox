@@ -95,7 +95,7 @@ impl Session {
                     .filter(|enote| !enote.is_spent)
                     .map(|enote| enote.amount)
                     .sum::<u64>();
-                println!("Balance: {}", monfluo_oxide::util::atomic_units_to_big_decimal(total));
+                println!("Balance: {}", monfluo_oxide::util::AtomicUnits::from(total));
             }
             SessionCommands::Address => {
                 let wallet_view = self.wallet.wallet_view().await;

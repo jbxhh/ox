@@ -51,7 +51,7 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
                 {
                     println!("Address #{}.{}: {}", address_view.account_index, address_view.address_index, address_view.value);
                     let key = (address_view.account_index, address_view.address_index);
-                    println!("Used: {}, amount: {}", used_addresses.contains(&key), monfluo_oxide::util::atomic_units_to_big_decimal(address_amounts.get(&key).copied().unwrap_or_default()));
+                    println!("Used: {}, amount: {}", used_addresses.contains(&key), monfluo_oxide::util::AtomicUnits::from(address_amounts.get(&key).copied().unwrap_or_default()));
                 }
             }
             println!("<<<<<<<<<<");
@@ -59,7 +59,7 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
             println!("Transactions\n");
             for transaction in wallet_view.transactions {
                 println!("Transaction hash: {}", HexFormatted::borrowed(&transaction.transaction_hash));
-                println!("Transaction fee: {}", monfluo_oxide::util::atomic_units_to_big_decimal(transaction.fee));
+                println!("Transaction fee: {}", monfluo_oxide::util::AtomicUnits::from(transaction.fee));
                 println!(
                     "Transaction time: {}",
                     chrono::DateTime::from_timestamp_secs(transaction.timestamp as i64)
@@ -68,11 +68,11 @@ pub async fn run(monfluo_directory: PathBuf, name: String, id: Option<String>, p
                 );
                 println!("Inputs size: {}", transaction.inputs.len());
                 for input in transaction.inputs {
-                    println!("{} XMR to {}", monfluo_oxide::util::atomic_units_to_big_decimal(input.amount), input.address);
+                    println!("{} XMR to {}", monfluo_oxide::util::AtomicUnits::from(input.amount), input.address);
                 }
                 println!("Spends size: {}", transaction.spends.len());
                 for output in transaction.spends {
-                    println!("{} XMR", monfluo_oxide::util::atomic_units_to_big_decimal(output.amount));
+                    println!("{} XMR", monfluo_oxide::util::AtomicUnits::from(output.amount));
                 }
                 println!();
             }
