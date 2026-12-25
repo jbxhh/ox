@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  build-apks:
+  ci:
     runs-on: docker
     container:
       image: ubuntu:26.04
@@ -18,10 +18,11 @@ jobs:
             apt install -y build-essential musl-tools nodejs rustup
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Build, test and lint
+      - name: Format, lint, test and build
         run: |
-            cargo test
             cargo fmt --check
+            cargo clippy --all-targets -- -D warnings
+            cargo test
             rustup target add x86_64-unknown-linux-musl
             cargo build --target=x86_64-unknown-linux-musl
             cargo build --target=x86_64-unknown-linux-musl --release
