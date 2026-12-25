@@ -1,4 +1,4 @@
-#![forbid(clippy::unwrap_used)]
+#![cfg_attr(not(test), forbid(clippy::unwrap_used))]
 
 mod crypto;
 pub mod seed;

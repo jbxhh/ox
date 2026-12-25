@@ -58,6 +58,7 @@ pub(crate) struct WalletSecrets {
     view_key: Zeroizing<Scalar>,
     #[serde(serialize_with = "serialize_network")]
     #[serde(deserialize_with = "deserialize_network")]
+    #[zeroize(skip)]
     network: Network,
     restore_height: Option<u32>,
     birthday: u64,

@@ -17,7 +17,7 @@ pub(crate) fn sc_reduce32(s: &mut MoneroBytes) {
 }
 
 pub fn spend_key_to_view_key(spend: &MoneroBytes) -> Zeroizing<MoneroBytes> {
-    let mut key2keccaked = monero_wallet::primitives::keccak256(spend);
+    let mut key2keccaked = monero_wallet::primitives::keccak256([spend]);
     sc_reduce32(&mut key2keccaked);
     Zeroizing::new(key2keccaked)
 }

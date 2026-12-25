@@ -207,6 +207,7 @@ impl From<&WalletOutput> for EnoteId {
 pub(crate) struct WalletOutputWrapper {
     #[serde(serialize_with = "serde_utils::serialize_as_hex")]
     #[serde(deserialize_with = "serde_utils::deserialize_from_hex")]
+    #[zeroize(skip)]
     pub inner: WalletOutput,
     #[serde(serialize_with = "serde_utils::serialize_as_hex")]
     #[serde(deserialize_with = "serde_utils::deserialize_from_hex")]

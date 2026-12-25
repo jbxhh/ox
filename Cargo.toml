@@ -5,10 +5,10 @@ license = "GPL-3.0-only"
 edition = "2024"
 
 [dependencies]
-monero-wallet-util = { git = "https://codeberg.org/Monfluo/monero-wallet-util.git", branch = "monfluo", features = ["strum"] }
-monero-wallet = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo", features = ["strum"] }
-monero-interface = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo", features = ["strum"] }
-monero-daemon-rpc = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo", features = ["skip-transaction-hash-validation"] }
+monero-wallet-util = { git = "https://codeberg.org/Monfluo/monero-wallet-util.git", branch = "monfluo-2026-12-25", features = ["strum"] }
+monero-wallet = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo-2026-12-25", features = ["strum"] }
+monero-interface = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo-2026-12-25", features = ["strum"] }
+monero-daemon-rpc = { git = "https://codeberg.org/Monfluo/monero-oxide.git", branch = "monfluo-2026-12-25", features = ["skip-transaction-hash-validation"] }
 # monero-wallet-util = { path = "../monero-wallet-util/util", features = ["strum"] }
 # monero-wallet = { path = "../monero-oxide/monero-oxide/wallet", features = ["strum"] }
 # monero-interface = { path = "../monero-oxide/monero-oxide/interface", features = ["strum"] }

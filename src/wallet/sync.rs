@@ -184,11 +184,16 @@ fn scan_block(scanner: &Scanner, block: ScannableBlock) -> Result<ScanResult, Sc
     })
 }
 
-async fn fetch_blocks(daemon: Arc<MoneroDaemon<MonfluoTransport>>, blocks_request: BlocksRequest, pool_info_since: u64) -> Result<monero_wallet::interface::UnvalidatedScannableBlocksWithMempool, monero_wallet::interface::InterfaceError> {
+async fn fetch_blocks(daemon: Arc<MoneroDaemon<MonfluoTransport>>, blocks_request: BlocksRequest, pool_info_since: u64) -> Result<Result<UnvalidatedScannableBlocksWithMempool, InterfaceError>, String> {
     debug!("Fetching blocks using blocks request {} and with pool info since {pool_info_since}", crate::util::BlocksRequestDisplay(&blocks_request));
-    daemon
+    match daemon
         .get_blocks_bin(blocks_request, monero_wallet::interface::RequestedInfo::BlocksAndMempool, pool_info_since, None)
         .await
+    {
+        Ok(Some(blocks)) => Ok(Ok(blocks)),
+        Ok(None) => Err("Failed to fetch blocks: get_blocks_bin returned no blocks".to_owned()),
+        Err(e) => Ok(Err(e)),
+    }
 }
 
 pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::Daemon, mut observer: O, cancel: &Notify) {
@@ -279,7 +284,9 @@ pub(crate) async fn sync<O: WalletSyncObserver>(wallet: &Wallet, daemon: super::
         let Some(blocks_with_mempool) = race(cancel, &mut current_handle).await else {
             return cancelled(&mut observer);
         };
-        let blocks_with_mempool = match unwrap_result_or_fatal!(observer, blocks_with_mempool.map_err(|e| format!("Failed to spawn block fetching task: {e}"))) {
+        let blocks_with_mempool = unwrap_result_or_fatal!(observer, blocks_with_mempool.map_err(|e| format!("Failed to spawn block fetching task: {e}")));
+        let blocks_with_mempool = unwrap_result_or_fatal!(observer, blocks_with_mempool);
+        let blocks_with_mempool = match blocks_with_mempool {
             Ok(blocks) => blocks,
             Err(e) => {
                 observer.observe(WalletSyncState::Failed {

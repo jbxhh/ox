@@ -47,7 +47,7 @@ use monero_wallet::send::{Change, SignableTransaction};
 use monero_wallet::transaction::Transaction;
 use monero_wallet::{
     ViewPair,
-    address::{MoneroAddress, Network, SubaddressIndex},
+    address::{AddressError, MoneroAddress, Network, SubaddressIndex},
 };
 use monero_wallet_util::seed::Seed;
 use rand::RngCore;
@@ -107,6 +107,8 @@ pub enum WalletError {
     BadViewKey(Zeroizing<MoneroBytes>),
     #[error("Address is for {actual:?} but the wallet is for {expected:?}")]
     WrongAddressNetwork { expected: Network, actual: Network },
+    #[error("Failed to construct address: {0}")]
+    Address(#[from] AddressError),
     #[error("Wallet has not been synced yet")]
     NotSynced,
     #[error("Not enough funds: {available} available, {required} required")]
@@ -410,7 +412,7 @@ impl Wallet {
             inputs_sum += input.commitment().amount;
             inputs.push(input);
         }
-        let change: Change = Change::new(self.view_pair(), Self::change_subaddress(account_index));
+        let change: Change = Change::new(self.view_pair(), Self::change_subaddress(account_index))?;
         let data: Vec<Vec<u8>> = vec![];
         let raw_payments = payments
             .into_iter()
@@ -469,7 +471,7 @@ impl Wallet {
             inputs.push(input);
         }
         debug!("Total funds from {} inputs in sweep transactions: {}", inputs.len(), inputs_sum);
-        let change: Change = Change::new(crate::crypto::random_view_pair(&mut *crate::get_rng_mut().await), None);
+        let change: Change = Change::new(crate::crypto::random_view_pair(&mut *crate::get_rng_mut().await), None)?;
         let data: Vec<Vec<u8>> = vec![];
         let test_raw_payments = vec![(address, inputs_sum)];
         let necessary_fee = match SignableTransaction::new(rct_type, outgoing_view_key.clone(), inputs.clone(), test_raw_payments, change.clone(), data.clone(), fee_rate) {
@@ -610,7 +612,13 @@ impl Wallet {
 
     pub fn address(&self, subaddress_index: Option<SubaddressIndex>) -> MoneroAddress {
         let network = self.secrets.network();
-        if let Some(subaddress_index) = subaddress_index { self.view_pair().subaddress(network, subaddress_index) } else { self.view_pair().legacy_address(network) }
+        if let Some(subaddress_index) = subaddress_index {
+            self.view_pair()
+                .subaddress(network, subaddress_index)
+                .expect("Failed to derive subaddress")
+        } else {
+            self.view_pair().legacy_address(network)
+        }
     }
 
     pub fn get_wallets_directory<P: AsRef<Path>>(monfluo_directory: P) -> PathBuf {
