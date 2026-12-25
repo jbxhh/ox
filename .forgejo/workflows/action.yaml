@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  build-apks:
+  ci:
     runs-on: docker
     container:
       image: ubuntu:26.04
@@ -18,8 +18,9 @@ jobs:
             apt install -y build-essential nodejs rustup
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Build, test and lint
+      - name: Check formatting, lint, and test
         run: |
             rustup default stable
-            cargo test
             cargo fmt --check
+            cargo clippy --all-features --all-targets -- -D warnings
+            cargo test --all-features
