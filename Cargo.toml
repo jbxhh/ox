@@ -10,7 +10,6 @@ clap = { version = "4.5.60", features = ["derive", "error-context"] }
 directories = "6.0.0"
 # monfluo-oxide = { path = "../monfluo-oxide" }
 monfluo-oxide = { git = "https://codeberg.org/Monfluo/monfluo-oxide", branch = "master" }
-ratatui = "0.30.0"
 shlex = "2.0.1"
 strum = "0.27.2"
 tokio = { version = "1.54.2", features = ["io-std", "rt", "rt-multi-thread"] }
