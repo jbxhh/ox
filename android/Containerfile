@@ -1,0 +1,54 @@
+ARG DEBIAN_VERSION=13
+FROM debian:${DEBIAN_VERSION}
+
+ARG ANDROID_PLATFORM=android-36
+ARG ANDROID_NDK_VERSION=28.2.13676358
+ARG RUST_TOOLCHAIN=stable
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK_VERSION} \
+    ANDROID_NDK_ROOT=/opt/android-sdk/ndk/${ANDROID_NDK_VERSION} \
+    ANDROID_NDK_HOST=linux-x86_64 \
+    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
+    PATH="${PATH}:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      ca-certificates \
+      cmake \
+      curl \
+      git \
+      gpg \
+      just \
+      nodejs \
+      openjdk-21-jdk \
+      pkg-config \
+      ripgrep \
+      rustup \
+      sdkmanager \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://apt.fury.io/nushell/gpg.key | gpg --dearmor -o /etc/apt/keyrings/fury-nushell.gpg \
+ && echo "deb [signed-by=/etc/apt/keyrings/fury-nushell.gpg] https://apt.fury.io/nushell/ /" > /etc/apt/sources.list.d/fury-nushell.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends nushell \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p "${ANDROID_HOME}" \
+ && yes | sdkmanager --licenses > /dev/null \
+ && sdkmanager --install \
+      "cmdline-tools;latest" \
+      "platform-tools" \
+      "platforms;${ANDROID_PLATFORM}" \
+      "build-tools;36.0.0" \
+      "ndk;${ANDROID_NDK_VERSION}" \
+ && rm -rf /root/.cache/sdkmanager
+
+RUN rustup default "${RUST_TOOLCHAIN}" \
+ && rustup component add rustfmt clippy \
+ && rustup target add armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
+
+LABEL org.opencontainers.image.source="https://forgejo.monfluo.org/monfluo/ci-images"
