@@ -2,6 +2,10 @@ plugins {
     id("kotlin")
 }
 
+kotlin {
+    jvmToolchain(21)
+}
+
 repositories {
     mavenCentral()
 }

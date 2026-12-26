@@ -18,19 +18,28 @@ create-changelog:
 format: oxide-jni-format oxide-kotlin-format app-format
 
 [group('common')]
+lint: oxide-jni-lint oxide-kotlin-lint app-lint
+
+[group('common')]
 clean: oxide-jni-clean oxide-kotlin-clean app-clean
 
 [group('common')]
-test: oxide-jni-test oxide-jni-build oxide-kotlin-test app-test
+test: oxide-jni-test oxide-kotlin-test app-test
 
 [group('common')]
-app: oxide-jni-build-android-arm64-release app-copy-native-libs-arm64-release app-build app-install app-kill app-run
+app: app-copy-native-libs-arm64-release app-build app-install app-kill app-run
 
 
 [group('oxide-jni')]
 [working-directory: 'monfluo-oxide-jni']
 oxide-jni-format:
     cargo fmt
+
+[group('oxide-jni')]
+[working-directory: 'monfluo-oxide-jni']
+oxide-jni-lint:
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
 
 [group('oxide-jni')]
 [working-directory: 'monfluo-oxide-jni']
@@ -95,8 +104,8 @@ oxide-kotlin-clean:
     ./gradlew :monfluo-oxide-kotlin:clean :monfluo-oxide-kotlin-ext:clean
 
 [group('oxide-kotlin')]
-oxide-kotlin-test:
-    export LD_LIBRARY_PATH=$(realpath monfluo-oxide-jni/target/debug) && ./gradlew :monfluo-oxide-kotlin:test :monfluo-oxide-kotlin-ext:test --rerun-tasks
+oxide-kotlin-test: oxide-jni-build-release
+    export LD_LIBRARY_PATH=$(realpath monfluo-oxide-jni/target/release) && ./gradlew :monfluo-oxide-kotlin:test :monfluo-oxide-kotlin-ext:test --rerun-tasks
 
 [group('oxide-kotlin')]
 oxide-kotlin-build:
@@ -134,11 +143,11 @@ app-copy-native-libs-all-release: app-copy-native-libs-arm32-release app-copy-na
 
 [group('app')]
 app-lint:
-    ./gradlew ktlintCheck
+    ./gradlew :app:ktlintCheck
 
 [group('app')]
 app-format:
-    ./gradlew ktlintFormat
+    ./gradlew :app:ktlintFormat
 
 [group('app')]
 app-clean:

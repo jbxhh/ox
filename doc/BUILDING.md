@@ -9,7 +9,7 @@ Debian: `sudo apt install -y just ripgrep rustup ; cargo install nu`
 
 ## Building:
 
-1. Clone Monfluo repo, including submodules:
+1. Clone Monfluo repo:
 
 ```bash
 git clone https://codeberg.org/Monfluo/monfluo-android.git -b oxide

@@ -104,7 +104,7 @@ pub fn get_words_monero<'local>(
         let words = monfluo_oxide::monero_wallet_util::seed::original::Language::from_str(
             &enum_name.to_cow_str(),
         )
-        .unwrap()
+        .expect("Failed to parse monero seed language")
         .get_words();
 
         for word in words {
@@ -131,7 +131,7 @@ pub fn get_words_polyseed<'local>(
         let words = monfluo_oxide::monero_wallet_util::seed::polyseed::Language::from_str(
             &enum_name.to_cow_str(),
         )
-        .unwrap()
+        .expect("Failed to parse polyseed language")
         .get_words();
 
         for word in words {

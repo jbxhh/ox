@@ -15,7 +15,7 @@ pub fn fetch_node_info<'local>(
         crate::RUNTIME.block_on(async {
             let handle = crate::java::get_handle(env, cache, &java_daemon);
             let daemon = crate::bridge::from_java_handle::<MoneroDaemon<MonfluoTransport>>(handle);
-            let node_info = daemon.node_info().await.unwrap();
+            let node_info = daemon.node_info().await.expect("Failed to fetch node info");
             let java_node_info = crate::java::new_node_info(env, cache, &node_info);
             Ok::<JObject, jni::errors::Error>(java_node_info)
         })

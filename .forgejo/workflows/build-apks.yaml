@@ -9,61 +9,25 @@ jobs:
   build-apks:
     runs-on: docker
     container:
-      image: docker.io/cimg/android:2026.03.1-ndk
+      image: forgejo.monfluo.org/monfluo/ci-images/android:trixie-20261226
     steps:
-      - name: Update Debian repository and upgrade existing packages
-        run: |
-            # nushell is not available in ubuntu / debian repos
-            wget -qO- https://apt.fury.io/nushell/gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/fury-nushell.gpg
-            echo "deb [signed-by=/etc/apt/keyrings/fury-nushell.gpg] https://apt.fury.io/nushell/ /" | sudo tee /etc/apt/sources.list.d/fury-nushell.list
-            sudo apt update
-            sudo apt upgrade -y
-            sudo apt install -y nushell just ripgrep rustup cmake
-      # Needed for upload action, can
-      - name: Install node
-        run: |
-            curl -sL https://deb.nodesource.com/setup_18.x -o nodesource_setup.sh
-            sudo bash nodesource_setup.sh
-            sudo apt install -y nodejs
       - name: Checkout Monfluo
         uses: actions/checkout@v4
-        with:
-          submodules: true
-      - name: Install Rust toolchain
-        run: rustup default stable
-      - name: Install cargo-deny
-        run: cargo install --locked cargo-deny
-      - name: Build, test and lint native libraries
+      - name: Lint, test and build native libraries
         run: |
-            (
-              cd monfluo-oxide-jni
-              cargo test
-              cargo fmt --check
-              # Temporarily disabled for quicker iteration
-              cargo deny check || true
-            ) || exit $?
-            rustup target add armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
-            # Does not work because Ubuntu 24 has old `just` package :/
-            # just app-copy-native-libs-all
-            export ANDROID_NDK_HOST=linux-x86_64
-            ./bin/build-oxide-native-lib.nu native release
-            ./bin/build-oxide-native-lib.nu arm32 release
-            ./bin/build-oxide-native-lib.nu arm64 release
-            ./bin/build-oxide-native-lib.nu x86_64 release
-            mkdir -p app/src/main/jniLibs/armeabi-v7a
-            mkdir -p app/src/main/jniLibs/arm64-v8a
-            mkdir -p app/src/main/jniLibs/x86_64
-            cp monfluo-oxide-jni/target/armv7-linux-androideabi/release/libmonfluo_oxide_jni.so app/src/main/jniLibs/armeabi-v7a
-            cp monfluo-oxide-jni/target/aarch64-linux-android/release/libmonfluo_oxide_jni.so app/src/main/jniLibs/arm64-v8a
-            cp monfluo-oxide-jni/target/x86_64-linux-android/release/libmonfluo_oxide_jni.so app/src/main/jniLibs/x86_64
-      - name: Run tests and lints
+            just oxide-jni-lint
+            just oxide-jni-test
+            just oxide-jni-build-release
+            just app-copy-native-libs-all-release
+      - name: Lint and test Kotlin and app
         run: |
-          export LD_LIBRARY_PATH=$(realpath monfluo-oxide-jni/target/release) && ./gradlew :monfluo-oxide-kotlin:test
-          ./gradlew :app:test
-          ./gradlew ktlintCheck
+          just oxide-kotlin-lint
+          just app-lint
+          just oxide-kotlin-test
+          just app-test
       - name: Make sure release build succeeds
         run: |
-          ./gradlew -P monfluo-all -P monfluo-universal assembleRelease
+          just app-build-release-all
       - name: Save debug keystore
         run: |
             if [ -n "${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}" ]; then
@@ -74,7 +38,7 @@ jobs:
               echo "Debug keystore could not be saved because Forgejo secrets are not available"
             fi
       - name: Build debug APKs
-        run: ./gradlew -P monfluo-all -P monfluo-universal assembleDebug
+        run: just app-build-all
       - name: Upload built debug APKs
         uses: actions/upload-artifact@v3
         with:

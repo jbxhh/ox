@@ -1304,7 +1304,7 @@ pub fn from_java_seed<'env>(
                 language,
                 Zeroizing::new(mnemonic.to_cow_str().deref().to_owned()),
             )
-            .unwrap();
+            .expect("Failed to parse monero seed");
             monfluo_oxide::monero_wallet_util::seed::Seed::Original(seed)
         }
         monfluo_oxide::monero_wallet_util::seed::SeedType::Polyseed(language) => {
@@ -1312,7 +1312,7 @@ pub fn from_java_seed<'env>(
                 language,
                 Zeroizing::new(mnemonic.to_cow_str().deref().to_owned()),
             )
-            .unwrap();
+            .expect("Failed to parse polyseed");
             monfluo_oxide::monero_wallet_util::seed::Seed::Polyseed(seed)
         }
     }
@@ -1329,6 +1329,7 @@ pub fn new_wallet<'env>(env: &mut Env<'env>, cache: &JniCache, handle: usize) ->
     )
 }
 
+#[expect(clippy::too_many_arguments)]
 pub fn new_daemon<'env>(
     env: &mut Env<'env>,
     cache: &JniCache,
@@ -2188,8 +2189,12 @@ pub fn from_java_seed_language<'env>(
     cache: &JniCache,
     java_seed_language: &JObject<'env>,
 ) -> monfluo_oxide::monero_wallet_util::seed::SeedType {
-    let java_seed_language_class = env.get_object_class(java_seed_language).unwrap();
-    let java_seed_language_class_name = java_seed_language_class.get_name(env).unwrap();
+    let java_seed_language_class = env
+        .get_object_class(java_seed_language)
+        .expect("Failed to get seed language class");
+    let java_seed_language_class_name = java_seed_language_class
+        .get_name(env)
+        .expect("Failed to get seed language class name");
     match &*JavaStringHelper::from_jstring(env, &java_seed_language_class_name).to_cow_str() {
         CLASS__org_monfluo_wallet_lib_seed_MoneroSeedLanguage => {
             monfluo_oxide::monero_wallet_util::seed::SeedType::Original(

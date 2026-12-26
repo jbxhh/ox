@@ -67,7 +67,7 @@ pub fn list_wallets<'local>(
             .unwrap();
             let wallets = monfluo_oxide::wallet::Wallet::list(monfluo_directory)
                 .await
-                .unwrap();
+                .expect("Failed to list wallets");
             let java_list = crate::java::new_arraylist(env, cache);
             for wallet in wallets {
                 let java_wallet_info = crate::java::new_wallet_info(env, cache, &wallet);
@@ -96,7 +96,7 @@ pub fn delete_wallet<'local>(
             let wallet_id = crate::java::JavaStringHelper::from_jstring(env, &java_wallet_id);
             monfluo_oxide::wallet::Wallet::delete(monfluo_directory, &wallet_id.to_cow_str())
                 .await
-                .unwrap();
+                .expect("Failed to delete wallet");
             Ok::<(), jni::errors::Error>(())
         })
     })
@@ -127,7 +127,7 @@ pub fn rename_wallet<'local>(
                 &new_wallet_name.to_cow_str(),
             )
             .await
-            .unwrap();
+            .expect("Failed to rename wallet");
             Ok::<(), jni::errors::Error>(())
         })
     })
@@ -191,7 +191,7 @@ pub fn create_wallet<'local>(
                 birthday,
             )
             .await
-            .unwrap();
+            .expect("Failed to create wallet");
 
             let java_wallet_id = create_new_string!(env, wallet_id);
             Ok::<JString, jni::errors::Error>(java_wallet_id)
@@ -252,7 +252,7 @@ pub fn restore_wallet<'local>(
                 birthday,
             )
             .await
-            .unwrap();
+            .expect("Failed to restore wallet");
 
             let java_wallet_id = create_new_string!(env, wallet_id);
             Ok::<JString, jni::errors::Error>(java_wallet_id)

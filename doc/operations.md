@@ -5,7 +5,7 @@
 * Bump `versionCode` & `versionName` in `app/build.gradle.kts`
 * Create changelog files `just create-changelog` and fill the main file (the one ending with 0)
 * Commit and push changes
-* Build native libraries and APKs: `just clean build-native-all build-release`
+* Build native libraries and APKs: `just clean app-copy-native-libs-all-release app-build-release-all`
   * The APKs will be in `app/build/outputs/apk/release` directory
 * Sign and rename the APKs
 ```bash

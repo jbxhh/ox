@@ -1,5 +1,5 @@
 use jni::{
-    sys::{JNI_VERSION_1_6, jint},
+    sys::{JNI_ERR, JNI_VERSION_1_6, jint},
     vm::JavaVM,
 };
 use tracing::error;
@@ -14,20 +14,33 @@ pub mod monfluo;
 pub mod seed;
 pub mod wallet;
 
+/// # Safety
+///
+/// `sys_jvm` must be a valid, non-null pointer to the JVM's `JavaVM`.
 #[unsafe(no_mangle)]
-pub extern "system" fn JNI_OnLoad(
+pub unsafe extern "system" fn JNI_OnLoad(
     sys_jvm: *mut jni::sys::JavaVM,
     _reserved: *mut std::ffi::c_void,
 ) -> jint {
     init_tracing();
     handle_panics();
+
+    if sys_jvm.is_null() {
+        error!("JNI_OnLoad received a null JavaVM pointer");
+        return JNI_ERR;
+    }
+
     let jvm = unsafe { JavaVM::from_raw(sys_jvm) };
-    jvm.with_top_local_frame(|env| {
+    match jvm.with_top_local_frame(|env| {
         crate::java::init_cache(env);
         Ok::<(), jni::errors::Error>(())
-    })
-    .expect("Failed to init java cache");
-    JNI_VERSION_1_6
+    }) {
+        Ok(()) => JNI_VERSION_1_6,
+        Err(e) => {
+            error!("Failed to initialize Java cache: {e:?}");
+            JNI_ERR
+        }
+    }
 }
 
 fn init_tracing() {
