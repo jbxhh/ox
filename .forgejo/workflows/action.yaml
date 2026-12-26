@@ -9,18 +9,12 @@ jobs:
   ci:
     runs-on: docker
     container:
-      image: ubuntu:26.04
+      image: forgejo.monfluo.org/monfluo/ci-images/rust:trixie-1.100.1-20261226
     steps:
-      - name: Update, upgrade and install packages
-        run: |
-            apt update
-            apt upgrade -y
-            apt install -y build-essential nodejs rustup
       - name: Checkout
         uses: actions/checkout@v4
       - name: Check formatting, lint, and test
         run: |
-            rustup default stable
             cargo fmt --check
             cargo clippy --all-features --all-targets -- -D warnings
             cargo test --all-features
