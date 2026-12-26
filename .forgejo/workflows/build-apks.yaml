@@ -9,7 +9,7 @@ jobs:
   build-apks:
     runs-on: docker
     container:
-      image: forgejo.monfluo.org/monfluo/ci-images/android:trixie-20261226
+      image: forgejo.monfluo.org/monfluo/ci-images/android:trixie-1.100.1-20261226
     steps:
       - name: Checkout Monfluo
         uses: actions/checkout@v4
