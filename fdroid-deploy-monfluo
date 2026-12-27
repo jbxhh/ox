@@ -1,0 +1,3 @@
+#!/bin/bash
+
+fdroid update -c -v && fdroid deploy -v && fdroid update -c -v --overrides onion.yml && fdroid deploy -v --overrides onion.yml
