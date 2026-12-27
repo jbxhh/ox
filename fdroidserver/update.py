@@ -2842,6 +2842,7 @@ def main():
     # Parse command line...
     parser = ArgumentParser()
     common.setup_global_opts(parser)
+    parser.add_argument("--overrides", help=_("Add config overrides"))
     parser.add_argument(
         "--create-key",
         action="store_true",
@@ -2913,7 +2914,7 @@ def main():
     options = common.parse_args(parser)
     metadata.warnings_action = options.W
 
-    config = common.read_config()
+    config = common.read_config(options.overrides)
     status_output = common.setup_status_output(start_timestamp)
 
     if not (('jarsigner' in config or 'apksigner' in config) and 'keytool' in config):

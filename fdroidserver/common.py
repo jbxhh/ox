@@ -637,7 +637,7 @@ class _Config(dict):
             return default
 
 
-def read_config():
+def read_config(overrides_file=None):
     """Read the repository config.
 
     The config is read from config.yml, which is in the current
@@ -669,6 +669,17 @@ def read_config():
         if not config:
             config = {}
         config_type_check(CONFIG_FILE, config)
+
+    if overrides_file is not None:
+        if os.path.exists(overrides_file):
+            logging.info(_("Reading overrides from file '{overrides_file}'").format(overrides_file=overrides_file))
+            with open(overrides_file, encoding='utf-8') as ofp:
+                overrides = yaml.load(ofp)
+                config.update(overrides)
+        else:
+            logging.error(_("Overrides file '{overrides_file}' does not exist").format(overrides_file=overrides_file))
+    else:
+        logging.info("Overrides file is not specified")
 
     old_config_file = 'config.py'
     if os.path.exists(old_config_file):

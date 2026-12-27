@@ -1045,6 +1045,7 @@ def upload_to_github_releases_repo(repo_conf, release_infos, global_gh_token):
 def main():
     parser = ArgumentParser()
     common.setup_global_opts(parser)
+    parser.add_argument("--overrides", help=_("Add config overrides"))
     parser.add_argument(
         "-i",
         "--identity-file",
@@ -1069,7 +1070,7 @@ def main():
         help=_("If a git mirror gets to big, allow the archive to be deleted"),
     )
     options = common.parse_args(parser)
-    config = common.read_config()
+    config = common.read_config(options.overrides)
 
     if config.get('nonstandardwebroot') is True:
         standardwebroot = False
