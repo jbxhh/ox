@@ -106,7 +106,7 @@ android {
     }
 
     namespace = "org.monfluo.wallet.android"
-    base.archivesName = "monfluo-${android.defaultConfig.versionName?.replace('.', 'x') ?: "unknown"}"
+    base.archivesName = "monfluo-oxide-${android.defaultConfig.versionName?.replace('.', 'x') ?: "unknown"}"
 }
 
 java {
