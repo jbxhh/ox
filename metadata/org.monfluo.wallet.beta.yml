@@ -1,0 +1,11 @@
+AuthorName: 'acx'
+License: GPL-3.0-only
+Categories:
+- Money
+CurrentVersionCode: 2147483647
+IssueTracker: 'https://codeberg.org/Monfluo/monfluo-android/issues'
+Name: Monfluo
+SourceCode: 'https://forgejo.monfluo.org/Monfluo/monfluo-android'
+Summary: 'A pure Monero wallet'
+Description: 'A no-bullshit, pure Monero wallet suitable for both newcomers and experienced users.'
+WebSite: 'https://monfluo.org'

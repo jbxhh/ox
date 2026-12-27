@@ -1,0 +1,8 @@
+/repo/
+/tmp/
+/archive/
+/keystore.p12
+/secrets.sh
+/*.apk
+/*.apk.asc
+/*.apk.sig

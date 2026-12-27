@@ -1,0 +1,17 @@
+sdk_path: $ANDROID_HOME
+repo_url: https://fdroid.monfluo.org/fdroid/repo
+repo_web_base_url: https://fdroid.monfluo.org/fdroid/repo
+repo_name: Monfluo F-Droid repository
+repo_description: This is the official F-Droid repository for Monfluo - a pure Android wallet for Monero.
+repo_icon: icon.png
+archive_icon: icon.png
+make_current_version_link: true
+current_version_link_names:
+  org.monfluo.wallet.android: monfluo-latest.apk
+  org.monfluo.wallet.beta: monfluo-latest-legacy.apk
+repo_keyalias: localhost.localdomain
+keystore: keystore.p12
+keystorepass: {env: FDROID_KEYSTORE_PASS}
+keypass: {env: FDROID_KEYPASS}
+keydname: CN=localhost.localdomain, OU=F-Droid
+serverwebroot: gateway:/var/www/fdroid-root/fdroid

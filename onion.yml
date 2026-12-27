@@ -1,0 +1,4 @@
+serverwebroot: gateway:/var/www/fdroid-onion-root/fdroid
+repo_url: http://fdroid.monfluovo5ghg5znchzsbkedeivinvyletxhn7f3ju5lre3syy2pezqd.onion/fdroid/repo
+repo_web_base_url: http://fdroid.monfluovo5ghg5znchzsbkedeivinvyletxhn7f3ju5lre3syy2pezqd.onion/fdroid/repo
+repo_name: Monfluo F-Droid repository (onion)
