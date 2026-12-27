@@ -1,4 +1,4 @@
 [submodule "external-libs/monero"]
 	path = external-libs/monero
-	url = https://codeberg.org/Monfluo/monero.git
-	branch = v0.18.5.4-monfluo-1
+	url = https://forgejo.monfluo.org/Monfluo/monero.git
+	branch = v0.18.5.5-monfluo-1
