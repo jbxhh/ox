@@ -208,6 +208,7 @@ default_config = {
     'per_app_repos': False,
     'make_current_version_link': False,
     'current_version_name_source': 'Name',
+    'current_version_link_names': {},
     'deploy_process_logs': False,
     'repo_maxage': 0,
     'build_server_always': False,
@@ -736,7 +737,13 @@ def read_config(overrides_file=None):
             for k, v in dictvalue.items():
                 new[str(k)] = v
             config[configname] = new
-        elif configname in ('ndk_paths', 'java_paths', 'char_limits', 'keyaliases'):
+        elif configname in (
+            'ndk_paths',
+            'java_paths',
+            'char_limits',
+            'keyaliases',
+            'current_version_link_names',
+        ):
             continue
         elif isinstance(dictvalue, dict):
             for k, v in dictvalue.items():

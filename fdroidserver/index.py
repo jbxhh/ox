@@ -1376,17 +1376,35 @@ def make_v0(apps, apks, repodir, repodict, requestsdict, signer_fingerprints):
                         repodir, first['apkName'], second['apkName']))
         # fmt: on
 
+        abis = []
+        for apk in apklist:
+            for abi in apk.get('manifest', {}).get('nativecode', []):
+                if abi not in abis:
+                    abis.append(abi)
+
         current_version_code = 0
         current_version_file = None
+        for apk in apklist:
+            apk_abis = apk.get('manifest', {}).get('nativecode', [])
+            covers_all = True
+            for abi in abis:
+                if abi not in apk_abis:
+                    covers_all = False
+                    break
+            if covers_all and apk['versionCode'] > current_version_code:
+                current_version_code = apk['versionCode']
+                current_version_file = apk['file']['name']
+
+        if current_version_file is None:
+            for apk in apklist:
+                if apk['versionCode'] > current_version_code:
+                    current_version_code = apk['versionCode']
+                    current_version_file = apk['file']['name']
+
         for apk in apklist:
             file_extension = common.get_file_extension(apk['file']['name'])
             manifest = apk.get('manifest', dict())
             usesSdk = manifest.get('usesSdk', dict())
-            # find the APK for the "Current Version"
-            if current_version_code < app.CurrentVersionCode:
-                current_version_file = apk['file']['name']
-            if current_version_code < apk['versionCode']:
-                current_version_code = apk['versionCode']
 
             apkel = doc.createElement("package")
             apel.appendChild(apkel)
@@ -1476,14 +1494,18 @@ def make_v0(apps, apks, repodir, repodict, requestsdict, signer_fingerprints):
             and common.config['make_current_version_link']
             and repodir == 'repo'
         ):  # only create these
-            namefield = common.config['current_version_name_source']
-            name = app.get(namefield)
-            if not name and namefield == 'Name':
-                name = app.get('localized', {}).get(DEFAULT_LOCALE, {}).get('name')
-            if not name:
-                name = app.id
-            sanitized_name = re.sub(b'''[ '"&%?+=/]''', b'', str(name).encode('utf-8'))
-            apklinkname = sanitized_name + os.path.splitext(current_version_file)[1].encode('utf-8')  # fmt: skip
+            link_names = common.config['current_version_link_names']
+            if app.id in link_names:
+                apklinkname = link_names[app.id].encode('utf-8')
+            else:
+                namefield = common.config['current_version_name_source']
+                name = app.get(namefield)
+                if not name and namefield == 'Name':
+                    name = app.get('localized', {}).get(DEFAULT_LOCALE, {}).get('name')
+                if not name:
+                    name = app.id
+                sanitized_name = re.sub(b'''[ '"&%?+=/]''', b'', str(name).encode('utf-8'))
+                apklinkname = sanitized_name + os.path.splitext(current_version_file)[1].encode('utf-8')  # fmt: skip
             current_version_path = os.path.join(repodir, current_version_file).encode('utf-8', 'surrogateescape')  # fmt: skip
             if os.path.islink(apklinkname):
                 os.remove(apklinkname)

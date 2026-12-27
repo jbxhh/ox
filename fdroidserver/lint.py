@@ -1701,6 +1701,7 @@ CHECK_CONFIG_KEYS = (
     'binary_transparency_remote',
     'cachedir',
     'char_limits',
+    'current_version_link_names',
     'current_version_name_source',
     'git_mirror_size_limit',
     'github_token',
