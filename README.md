@@ -14,7 +14,7 @@ There are several APKs for different architectures, you probably want the one wi
 
 ### F-Droid
 
-Monfluo is available in our F-Droid repositories.
+You can download the latest APK using the [direct link](https://fdroid.monfluo.org/fdroid/monfluo-latest.apk), or add one of the following repositories to your F-Droid client:
 
 * Clearnet (default): https://fdroid.monfluo.org/fdroid/repo/
 
