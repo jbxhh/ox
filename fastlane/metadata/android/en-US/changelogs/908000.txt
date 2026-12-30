@@ -1,0 +1,4 @@
+* Update Monero to v0.18.5.5
+* Update Chinese translation
+* Update Indonesian translation
+* Update default nodes
