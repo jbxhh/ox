@@ -46,7 +46,7 @@ android {
         targetSdk = 36
         compileSdk = 36
         versionCode = 1001
-        versionName = "0.10.1-ALPHA-SNAPSHOT"
+        versionName = "0.10.1-ALPHA"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
